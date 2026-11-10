@@ -34,7 +34,7 @@ class Article
     /**
      * Titre de l'article
      */
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(type: Types::TEXT)]
     #[Groups(["article:read"])]
     private ?string $title = null;
 
@@ -48,7 +48,7 @@ class Article
     /**
      * URL vers l'article original
      */
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(type: Types::TEXT)]
     #[Groups(["article:read"])]
     private ?string $link = null;
 
@@ -62,7 +62,7 @@ class Article
     /**
      * Identifiant unique de l'article dans le flux source
      */
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(["article:read"])]
     private ?string $guid = null;
 
