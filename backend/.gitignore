@@ -1,0 +1,25 @@
+# ==========================================
+# MonFluxRSS 2.0 - Symfony Backend
+# ==========================================
+
+# Dependencies
+/vendor/
+
+# Cache / Logs
+/var/
+
+# PHPUnit
+/phpunit.xml
+/.phpunit.cache/
+
+# Symfony generated files
+/.env.local.php
+/public/bundles/
+/public/assets/
+/assets/vendor/
+
+# JWT private/public keys
+/config/jwt/*.pem
+
+# Symfony secrets
+/config/secrets/prod/prod.decrypt.private.php
