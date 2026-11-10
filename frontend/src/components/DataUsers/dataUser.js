@@ -1,96 +1,47 @@
 "use client";
-// Importation des dépendances nécessaires
-import { useAuth } from "@/context/AuthContext"; // Hook personnalisé pour la gestion de l'authentification
-import { useState } from "react"; // Hook d'état de React
-import { useRouter } from "next/navigation"; // Hook de routage de Next.js
-import api from "@/services/api"; // Notre nouveau service d'API
 
-/**
- * Composant LoginBox - Gère le formulaire de connexion utilisateur
- * @param {Function} onLogin - Callback exécuté après une connexion réussie
- * @returns {JSX.Element} Le formulaire de connexion
- */
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowPathIcon, ArrowRightOnRectangleIcon } from "@heroicons/react/24/outline";
+import { useAuth } from "@/context/AuthContext";
+import FormFeedback from "@/components/FormFeedback";
+import api from "@/services/api";
+
 export default function LoginBox({ onLogin }) {
-  // États locaux du composant
-  const [email, setEmail] = useState(""); // État pour l'email saisi
-  const [password, setPassword] = useState(""); // État pour le mot de passe saisi
-  const [loading, setLoading] = useState(false); // État pour gérer l'affichage du chargement
-  const [error, setError] = useState(""); // État pour stocker les messages d'erreur
-
-  // Récupération des fonctions et états du contexte d'authentification
-  const { isLogged, login } = useAuth();
-
-  // Initialisation du routeur pour la navigation
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const { login } = useAuth();
   const router = useRouter();
 
-  /**
-   * Gère la soumission du formulaire de connexion
-   * @param {Event} e - L'événement de soumission du formulaire
-   */
-  const handleSubmit = async (e) => {
-    e.preventDefault(); // Empêche le rechargement de la page
-    setLoading(true); // Active l'état de chargement
-    setError(""); // Réinitialise les erreurs précédentes
-
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (pending.current) return;
+    pending.current = true; setLoading(true); setError("");
     try {
-      // Utilisation du service d'API pour la connexion
-      const { token } = await api.post("/api/login", { email, password });
-
-      // 1️⃣ Stockage du JWT via le contexte d'authentification
-      login(token);
-
-      // 2️⃣ Notification du composant parent (si une fonction onLogin est fournie)
+      // Keep the existing API helper, JWT context and successful login flow.
+      const data = await api.post("/api/login", { email, password });
+      if (!data?.token) throw new Error("Adresse e-mail ou mot de passe incorrect.");
+      login(data.token);
       onLogin?.();
-
-      // 3️⃣ Réinitialisation des champs du formulaire
-      setEmail("");
-      setPassword(""); 
-      // Redirection vers la page d'accueil après connexion réussie
+      setEmail(""); setPassword("");
       router.push("/");
     } catch (err) {
-      // Gestion des erreurs
-      setError(err.message || "Identifiants invalides");
-      setTimeout(() => setError(""), 5000);
-    } finally {
-      // Désactivation de l'état de chargement dans tous les cas
-      setLoading(false);
-    }
-  };
+      setError(err instanceof TypeError ? "Connexion au serveur impossible. Réessayez dans un instant." : err.status >= 500 ? "Le serveur ne peut pas vous connecter pour le moment. Réessayez." : err.message || "Identifiants invalides.");
+    } finally { pending.current = false; setLoading(false); }
+  }
 
-  // Rendu du formulaire de connexion
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-sm mx-auto">
-      {/* Champ email */}
-      <input
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-        className="w-full border p-2 rounded bg-orange-50 placeholder:text-gray-900"
-      />
-
-      {/* Champ mot de passe */}
-      <input
-        type="password"
-        placeholder="Mot de passe"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-        className="w-full border p-2 rounded placeholder:text-gray-900 bg-orange-50"
-      />
-
-      {/* Bouton de soumission */}
-      <button
-        type="submit"
-        disabled={loading} // Désactive le bouton pendant le chargement
-        className="w-full bg-orange-500 hover:bg-orange-600 text-black font-bold text-lg hover:scale-105 transition-all duration-300 p-2 rounded disabled:opacity-50"
-      >
-        {loading ? "Connexion…" : "Connexion"}
-      </button>
-
-      {/* Affichage des erreurs */}
-      {error && <p className="text-red-600 text-sm">{error}</p>}
+  return <>
+    <FormFeedback message={error} id="login-error" />
+    <form onSubmit={handleSubmit} className="secondary-form" aria-busy={loading} aria-describedby={error ? "login-error" : undefined}>
+      <fieldset disabled={loading}>
+        <legend className="sr-only">Identifiants administrateur</legend>
+        <div className="form-field"><label htmlFor="login-email">Adresse e-mail</label><input id="login-email" name="email" type="email" autoComplete="username" required placeholder="vous@exemple.fr" value={email} onChange={event => setEmail(event.target.value)} /></div>
+        <div className="form-field"><label htmlFor="login-password">Mot de passe</label><input id="login-password" name="password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></div>
+      </fieldset>
+      <button type="submit" className="secondary-button primary full-width" disabled={loading}>{loading ? <ArrowPathIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowRightOnRectangleIcon aria-hidden="true" />}{loading ? "Connexion…" : "Se connecter"}</button>
     </form>
-  );
+  </>;
 }

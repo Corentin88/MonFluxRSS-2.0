@@ -1,201 +1,80 @@
 "use client";
-// Importation des hooks nécessaires
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Description } from "@headlessui/react";
+import { TrashIcon, ArrowPathIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { BASE_URL } from "@/services/api";
-// Composant principal pour la suppression d'un flux RSS
-export default function DeleteFlux() {
-  // États pour gérer la liste des flux, la sélection et les messages
-  const [feeds, setFeeds] = useState([]);          // Liste des flux disponibles
-  const [selectedId, setSelectedId] = useState(""); // ID du flux sélectionné
-  const [message, setMessage] = useState(null);    // Message d'état (succès/erreur)
-  const [loading, setLoading] = useState(true);    // État de chargement
-  
-  // Hook de navigation de Next.js
-  const router = useRouter();
+import { useAuth } from "@/context/AuthContext";
+import { CATEGORIES } from "@/context/CategoryContext";
+import { sourceIdentity } from "@/lib/source-filter.mjs";
+import { formError } from "@/lib/form-errors.mjs";
+import { safeHttpUrl } from "@/lib/rss-content.mjs";
+import FormFeedback from "@/components/FormFeedback";
+import ListeFlux from "@/components/ListesFlux/ListeFlux";
 
-  // Récupération de la liste des flux au chargement du composant
-  useEffect(() => {
-    async function fetchFeeds() {
-      try {
-        setLoading(true);
-        let allFeeds = [];
-        let currentPage = 1;
-        let hasMorePages = true;
+function DeleteSourceForm({ sources, loading, error: loadError, reload }) {
+  const [selection, setSelection] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const pending = useRef(false);
+  const selectRef = useRef(null);
+  const source = sources.find(item => sourceIdentity(item) === selection);
+  const groups = new Map();
+  for (const item of sources) {
+    const type = item.type || "Sans catégorie";
+    if (!groups.has(type)) groups.set(type, []);
+    groups.get(type).push(item);
+  }
 
-        // Boucle pour récupérer TOUTES les pages
-        while (hasMorePages) {
-          const response = await fetch(
-            `${BASE_URL}/api/feed_sources?page=${currentPage}`,
-            {
-              headers: {
-                Authorization: `Bearer ${localStorage.getItem("jwt")}`,
-              },
-            }
-          );
-          
-          if (!response.ok) throw new Error("Erreur lors du chargement des flux");
-          
-          const data = await response.json();
-          
-          // Extraire les flux de cette page
-          const feedList = data["hydra:member"] || data.member || [];
-          
-          // Ajouter au tableau total
-          allFeeds = [...allFeeds, ...feedList];
-
-          // Vérifier s'il y a une page suivante
-          const hasNext = data["hydra:view"]?.["hydra:next"] || data.view?.next;
-          
-          if (hasNext) {
-            currentPage++;
-          } else {
-            hasMorePages = false;
-          }
-        }
-
-        // Nettoyage des données : extraction des IDs depuis @id si nécessaire
-        const feedsWithId = allFeeds.map((feed) => {
-          if (feed.id) return feed;
-          if (feed["@id"]) {
-            const match = feed["@id"].match(/\/(\d+)$/);
-            if (match) {
-              return { ...feed, id: match[1] };
-            }
-          }
-          return feed;
-        });
-
-        setFeeds(feedsWithId);
-
-        // Sélection automatique du premier flux si disponible
-        if (feedsWithId.length > 0) {
-          setSelectedId(feedsWithId[0].id?.toString() || "");
-        }
-      } catch (err) {
-        setMessage(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchFeeds();
-  }, []);
-
-  // Gestion de la soumission du formulaire de suppression
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setMessage(null);
-
-    // Validation de la sélection
-    if (!selectedId) {
-      setMessage("Veuillez sélectionner un flux.");
-      return;
-    }
-    
-    // Demande de confirmation avant suppression
-    const confirmed = window.confirm(
-      "Êtes-vous sûr de vouloir supprimer ce flux ?"
-    );
-    if (!confirmed) return;
-    
+  async function confirmDelete() {
+    if (!confirmation || pending.current) return;
+    const identity = sourceIdentity(confirmation);
+    if (!/^\/api\/feed_sources\/\d+$/.test(identity || "")) { setConfirmation(null); setError("Source non identifiable. Rechargez la liste avant de réessayer."); return; }
+    pending.current = true; setSaving(true); setError(""); setSuccess("");
     try {
-      // Envoi de la requête de suppression à l'API
-      const response = await fetch(
-        `${BASE_URL}/api/feed_sources/${selectedId}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("jwt")}`,
-          },
-        }
-      );
+      const response = await fetch(`${BASE_URL}${identity}`, { method: "DELETE", headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("jwt")}` } });
+      if (!response.ok) throw new Error(await formError(response, "Impossible de supprimer cette source."));
+      setSuccess(`La source « ${confirmation.name} » a été supprimée.`);
+      setSelection("");
+      window.dispatchEvent(new CustomEvent("fluxAdded"));
+    } catch (err) { setError(err instanceof TypeError ? "Le serveur est injoignable. Réessayez avant de quitter cette page." : err.message); }
+    finally { pending.current = false; setSaving(false); setConfirmation(null); }
+  }
 
-      // Vérification de la réponse
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData["description"] || "Erreur lors de la suppression"
-        );
-      }
+  return <>
+    <FormFeedback message={error} />
+    <FormFeedback kind="success" message={success} />
+    {loading ? <div className="secondary-state" role="status">Chargement des sources…</div>
+      : loadError ? <div className="secondary-state error" role="alert"><p>{loadError}</p><button className="secondary-button" type="button" onClick={reload}>Réessayer</button></div>
+      : sources.length === 0 ? <div className="secondary-state"><h2>Aucune source à supprimer</h2><p>Ajoutez une source pour commencer votre veille.</p><Link href="/ajoutFlux" className="secondary-button primary">Ajouter une source</Link></div>
+      : <form className="secondary-form" aria-busy={saving} onSubmit={event => { event.preventDefault(); if (!source || pending.current) return; setError(""); setSuccess(""); setConfirmation(source); }}>
+        <div className="form-field"><label htmlFor="delete-source">Source à supprimer</label><select ref={selectRef} id="delete-source" required disabled={saving} value={selection} onChange={event => setSelection(event.target.value)} aria-describedby="delete-help"><option value="">Choisir une source</option>{[...groups].map(([type, items]) => <optgroup key={type} label={CATEGORIES.find(item => item.value === type)?.label || type}>{items.map(item => <option key={sourceIdentity(item)} value={sourceIdentity(item)}>{item.name}</option>)}</optgroup>)}</select><p id="delete-help">Les sources sont regroupées par catégorie. Une confirmation vous sera demandée.</p></div>
+        {source && <div className="selected-source"><strong>{source.name}</strong><span>{CATEGORIES.find(item => item.value === source.type)?.label || source.type}</span><span>{safeHttpUrl(source.url) || "Adresse indisponible"}</span></div>}
+        <div className="form-actions"><button type="submit" className="secondary-button danger" disabled={!source || saving}><TrashIcon aria-hidden="true" />Supprimer cette source</button><Link href="/sources" className="secondary-button">Retour aux sources</Link></div>
+      </form>}
+    <Dialog open={Boolean(confirmation)} onClose={() => { if (!pending.current) setConfirmation(null); }} className="confirmation-dialog">
+      <DialogBackdrop className="confirmation-backdrop" />
+      <div className="confirmation-position"><DialogPanel className="confirmation-panel">
+        <span className="confirmation-icon"><ExclamationTriangleIcon aria-hidden="true" /></span>
+        <DialogTitle>Supprimer cette source ?</DialogTitle>
+        <Description>Vous êtes sur le point de supprimer la source « {confirmation?.name} ». Confirmez uniquement si c’est bien la source choisie.</Description>
+        <div className="selected-source"><strong>{confirmation?.name}</strong><span>{safeHttpUrl(confirmation?.url) || "Adresse indisponible"}</span></div>
+        <div className="form-actions"><button type="button" data-autofocus className="secondary-button" disabled={saving} onClick={() => setConfirmation(null)}>Annuler</button><button type="button" className="secondary-button danger" disabled={saving} onClick={confirmDelete}>{saving && <ArrowPathIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{saving ? "Suppression…" : "Confirmer la suppression"}</button></div>
+      </DialogPanel></div>
+    </Dialog>
+  </>;
+}
 
-      // Message de succès
-      setMessage("Flux supprimé avec succès !");
-      
-      // IMPORTANT: Déclencher l'événement de rafraîchissement
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('fluxAdded'));
-      }
-      
-      // Redirection vers la page sources
-      setTimeout(() => {
-        router.push("/");
-      }, 1000);
-    } catch (error) {
-      setMessage(error.message);
-    }
-  };
-
-  // Rendu du composant
-  return (
-    <div className="max-w-xl mx-auto mt-10 p-4 border rounded shadow bg-orange-50">
-      <h1 className="text-2xl font-bold mb-4">Supprimer un flux RSS</h1>
-
-      {/* Affichage des messages d'état */}
-      {message && (
-        <div className={`mb-4 text-center text-sm font-semibold ${
-          message.includes('succès') ? 'text-green-600' : 'text-red-600'
-        }`}>
-          {message}
-        </div>
-      )}
-
-      {/* Indicateur de chargement */}
-      {loading ? (
-        <p className="text-center text-gray-600">Chargement des flux...</p>
-      ) : (
-        /* Formulaire de sélection du flux à supprimer */
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="feedSelect" className="block font-medium mb-1">
-              Sélectionnez un flux à supprimer ({feeds.length} flux disponibles)
-            </label>
-            <select
-              id="feedSelect"
-              className="w-full p-2 border rounded bg-orange-100 hover:bg-orange-200"
-              value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              required
-            >
-              {/* Affichage conditionnel selon la disponibilité des flux */}
-              {feeds.length === 0 ? (
-                <option key="no-feed" value="">
-                  Aucun flux disponible
-                </option>
-              ) : (
-                // Liste des flux disponibles
-                feeds.map((feed) => (
-                  <option
-                    key={feed.id?.toString() || feed.name}
-                    value={feed.id}
-                  >
-                    {feed.name} ({feed.type || 'Sans catégorie'})
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
-          {/* Bouton de suppression */}
-          <button
-            type="submit"
-            className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-500 hover:scale-105 transition-all duration-300"
-            disabled={feeds.length === 0}
-          >
-            Supprimer
-          </button>
-        </form>
-      )}
-    </div>
-  );
+export default function DeleteFlux() {
+  const { isLogged, isAdmin } = useAuth();
+  return <section className="secondary-page form-page" aria-labelledby="delete-title">
+    <div className="secondary-heading"><div><p className="page-eyebrow">Administration</p><h1 id="delete-title">Supprimer une source</h1><p>Gardez une liste de sources adaptée à votre veille.</p></div></div>
+    {!isAdmin ? <div className="secondary-state"><h2>Accès réservé aux administrateurs</h2><p>{isLogged ? "Votre compte ne dispose pas des droits nécessaires pour supprimer une source." : "Connectez-vous pour gérer la suppression des sources."}</p>{!isLogged && <Link href="/login" className="secondary-button primary">Se connecter</Link>}</div> : <div className="form-layout">
+      <div className="secondary-panel"><div className="panel-heading"><TrashIcon aria-hidden="true" /><div><h2>Choisir la source</h2><p>Chaque suppression doit être confirmée.</p></div></div><ListeFlux>{state => <DeleteSourceForm {...state} />}</ListeFlux></div>
+      <aside className="form-aside danger-note"><span className="aside-kicker">Action sensible</span><h2>Prenez le temps de vérifier</h2><p>Le nom et l’adresse de la source sont rappelés avant la confirmation. Vous pouvez annuler tant que la suppression n’a pas été lancée.</p></aside>
+    </div>}
+  </section>;
 }

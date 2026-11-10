@@ -2,6 +2,7 @@
 
 // Importation des hooks nécessaires depuis React
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { hasAdminRole } from "@/lib/auth-roles.mjs";
 
 // Création du contexte d'authentification
 const AuthContext = createContext();
@@ -27,6 +28,7 @@ function parseJwt(token) {
 export function AuthProvider({ children }) {
   // État pour suivre si l'utilisateur est connecté
   const [isLogged, setIsLogged] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   /**
    * Déconnecte l'utilisateur et redirige vers la page de connexion
@@ -37,6 +39,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem("jwt");
     // Mise à jour de l'état de connexion
     setIsLogged(false);
+    setIsAdmin(false);
     // Redirection vers la page de connexion (vérification côté client)
     if (typeof window !== 'undefined') {
       window.location.href = '/login';
@@ -55,6 +58,7 @@ export function AuthProvider({ children }) {
 
     // Planifie la déconnexion automatique selon l'expiration du token
     const decoded = parseJwt(token);
+    setIsAdmin(hasAdminRole(decoded));
     if (decoded && decoded.exp) {
       // Calcul du temps avant expiration en millisecondes
       const expirationTime = decoded.exp * 1000 - Date.now();
@@ -78,6 +82,7 @@ export function AuthProvider({ children }) {
         if (expirationTime > 0) {
           // Si le token est valide, mise à jour de l'état de connexion
           setIsLogged(true);
+          setIsAdmin(hasAdminRole(decoded));
           // Planification de la déconnexion automatique
           const timeout = setTimeout(logout, expirationTime);
           // Nettoyage du timeout si le composant est démonté
@@ -95,7 +100,7 @@ export function AuthProvider({ children }) {
 
   // Fourniture du contexte d'authentification aux composants enfants
   return (
-    <AuthContext.Provider value={{ isLogged, login, logout }}>
+    <AuthContext.Provider value={{ isLogged, isAdmin, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
