@@ -15,6 +15,7 @@ use Psr\Log\NullLogger;
 use App\Entity\FeedSource;
 use App\Entity\Article;
 use App\Service\RssHttpClient;
+use App\Service\RssSyncStateStore;
 
 /**
  * Commande d'importation des flux RSS
@@ -36,7 +37,7 @@ class ImportRssCommand extends Command
      * 
      * @param EntityManagerInterface $em Gestionnaire d'entités pour la persistance des données
      */
-    public function __construct(EntityManagerInterface $em, RssHttpClient $httpClient)
+    public function __construct(EntityManagerInterface $em, RssHttpClient $httpClient, private RssSyncStateStore $syncState)
     {
         parent::__construct();
         $this->em = $em;
@@ -85,6 +86,7 @@ class ImportRssCommand extends Command
         // Récupération de tous les flux RSS configurés
         $feedSources = $this->em->getRepository(FeedSource::class)->findAll();
         $totalImported = 0;
+        $sourceErrors = [];
 
         // Traitement de chaque flux RSS
         foreach ($feedSources as $feedSource) {
@@ -94,7 +96,9 @@ class ImportRssCommand extends Command
                 // Lecture du flux RSS distant
                 $result = $this->feedIo->read($feedSource->getUrl());
             } catch (\Exception $e) {
-                $io->error("Erreur lors de la lecture du flux " . $feedSource->getUrl() . " : " . $e->getMessage());
+                $failure = $this->syncState->sourceFailure($feedSource, $e, 'read');
+                $sourceErrors[] = $failure;
+                $io->error('Erreur lors de la lecture de la source #'.$feedSource->getId().' : '.$failure['reason']);
                 continue; // Passe au flux suivant en cas d'erreur
             }
 
@@ -145,6 +149,7 @@ class ImportRssCommand extends Command
 
         // Enregistrement de tous les articles en base de données
         $this->em->flush();
+        $this->syncState->recordCompletion(count($feedSources), $sourceErrors);
 
         // Affichage du récapitulatif
         $io->success("Import terminé. $totalImported nouveaux articles importés.");

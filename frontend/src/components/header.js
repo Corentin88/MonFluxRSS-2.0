@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { CATEGORIES, useCategory } from "@/context/CategoryContext";
 import api from "@/services/api";
+import RssSyncDiagnostics from "@/components/RssSyncDiagnostics";
 
 const categoryIcons = [CpuChipIcon, PuzzlePieceIcon, CakeIcon, RocketLaunchIcon];
 const navigation = [
@@ -34,7 +35,7 @@ function Brand({ onNavigate }) {
   );
 }
 
-function Navigation({ pathname, isAdmin, onNavigate }) {
+function Navigation({ pathname, isAdmin, onNavigate, onDiagnostics }) {
   const { selectedType, setSelectedType } = useCategory();
   const renderLink = ({ href, label, icon: Icon }) => (
     <Link key={href} href={href} onClick={onNavigate} aria-current={pathname === href ? "page" : undefined} className={`nav-link ${pathname === href ? "is-active" : ""}`}>
@@ -59,7 +60,7 @@ function Navigation({ pathname, isAdmin, onNavigate }) {
             );
           })}
         </div>
-        {isAdmin && <><p className="nav-section-label">Administration</p><div className="nav-group">{administration.map(renderLink)}</div></>}
+        {isAdmin && <><p className="nav-section-label">Administration</p><div className="nav-group">{administration.map(renderLink)}<button type="button" className="nav-link" onClick={onDiagnostics}><ArrowPathIcon aria-hidden="true" /><span>Synchronisations RSS</span></button></div></>}
       </nav>
       <div className="sidebar-note">
         <ArrowUpRightIcon aria-hidden="true" />
@@ -75,6 +76,8 @@ export default function Header() {
   const { isLogged, isAdmin, logout } = useAuth();
   const { selectedType } = useCategory();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  function openDiagnostics() { setMobileOpen(false); setDiagnosticsOpen(true); }
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateMessage, setUpdateMessage] = useState("");
   const [updateError, setUpdateError] = useState(false);
@@ -108,7 +111,7 @@ export default function Header() {
     <>
       <aside className="desktop-sidebar" aria-label="Barre latérale">
         <Brand />
-        <Navigation pathname={pathname} isAdmin={isAdmin} />
+        <Navigation pathname={pathname} isAdmin={isAdmin} onDiagnostics={openDiagnostics} />
       </aside>
       <header className="app-header">
         <div className="header-location">
@@ -137,9 +140,10 @@ export default function Header() {
         <DialogPanel id="mobile-navigation" className="mobile-sidebar">
           <DialogTitle className="sr-only">Navigation MonFluxRSS</DialogTitle>
           <div className="mobile-sidebar-brand"><Brand onNavigate={() => setMobileOpen(false)} /><button type="button" className="icon-button" aria-label="Fermer la navigation" onClick={() => setMobileOpen(false)}><XMarkIcon aria-hidden="true" /></button></div>
-          <Navigation pathname={pathname} isAdmin={isAdmin} onNavigate={() => setMobileOpen(false)} />
+          <Navigation pathname={pathname} isAdmin={isAdmin} onNavigate={() => setMobileOpen(false)} onDiagnostics={openDiagnostics} />
         </DialogPanel>
       </Dialog>
+      {isAdmin && <RssSyncDiagnostics open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />}
     </>
   );
 }

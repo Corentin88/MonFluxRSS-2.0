@@ -227,12 +227,13 @@ final class RssHttpClientTest extends TestCase
         $em->expects(self::never())->method('createQueryBuilder');
         $em->expects(self::never())->method('flush');
         $importers = [
-            new \App\Command\ImportRssCommand($em, $guard),
+            new \App\Command\ImportRssCommand($em, $guard, $this->createStub(\App\Service\RssSyncStateStore::class)),
             new \App\Service\ArticleFetcherService(
                 $this->createStub(\App\Repository\FeedSourceRepository::class),
                 $this->createStub(\App\Repository\ArticleRepository::class),
                 $em,
                 $guard,
+                $this->createStub(\App\Service\RssSyncStateStore::class),
             ),
         ];
         foreach ($importers as $importer) {
