@@ -48,3 +48,6 @@ yarn-error.log*
 *.key
 *.p12
 *.pfx
+
+# Documentation locale - non versionnée
+/docs/
