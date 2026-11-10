@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.4",
@@ -15,7 +16,8 @@
     "framer-motion": "^12.23.6",
     "next": "^16.4.6",
     "react": "^19.2.1",
-    "react-dom": "^19.2.1"
+    "react-dom": "^19.2.1",
+    "sanitize-html": "^2.18.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
