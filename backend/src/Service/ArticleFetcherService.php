@@ -29,6 +29,7 @@ class ArticleFetcherService
      * @var HttpClientInterface Client HTTP pour les requêtes personnalisées
      */
     private HttpClientInterface $httpClient;
+    private array $sourceErrors = [];
 
     /**
      * Constructeur du service
@@ -42,7 +43,8 @@ class ArticleFetcherService
         private FeedSourceRepository $feedRepo,
         private ArticleRepository $articleRepo,
         private EntityManagerInterface $em,
-        RssHttpClient $httpClient
+        RssHttpClient $httpClient,
+        private RssSyncStateStore $syncState
     ) {
         // Initialisation du client FeedIo avec Httplug
         $client = new FeedIoHttpClient(new HttplugClient($httpClient));
@@ -63,6 +65,7 @@ class ArticleFetcherService
      */
     public function fetchAndStoreArticles(): int
     {
+        $this->sourceErrors = [];
         // Récupération de tous les flux configurés
         $feeds = $this->feedRepo->findAll();
         $newArticlesCount = 0;
@@ -80,13 +83,16 @@ class ArticleFetcherService
 
         // Parcours de tous les flux
         foreach ($feeds as $feedSource) {
+            $stage = 'read';
             try {
                 // Traitement spécial pour korben.info
                 if (str_contains($feedSource->getUrl(), 'korben.info')) {
+                    $stage = 'processing';
                     $newArticlesCount += $this->fetchKorbenFeed($feedSource, $sevenDaysAgo);
                 } else {
                     // Traitement standard pour les autres flux
                     $result = $this->feedIo->read($feedSource->getUrl());
+                    $stage = 'processing';
                     foreach ($result->getFeed() as $item) {
                         // Gestion de la date de publication
                         $publishedAt = $item->getLastModified()
@@ -128,6 +134,7 @@ class ArticleFetcherService
                     }
                 }
             } catch (\Exception $e) {
+                $this->sourceErrors[] = $this->syncState->sourceFailure($feedSource, $e, $stage);
                 // En cas d'erreur, on passe au flux suivant
                 continue;
             }
@@ -135,6 +142,7 @@ class ArticleFetcherService
 
         // Enregistrement des modifications en base de données
         $this->em->flush();
+        $this->syncState->recordCompletion(count($feeds), $this->sourceErrors);
 
         return $newArticlesCount;
     }
@@ -158,12 +166,16 @@ class ArticleFetcherService
             $response = $this->httpClient->request('GET', $feedSource->getUrl());
             $xmlString = $response->getContent();
         } catch (\Exception $e) {
+            $this->sourceErrors[] = $this->syncState->sourceFailure($feedSource, $e, 'read');
             return 0;
         }
 
         // Traitement du XML avec DOMDocument
         $dom = new \DOMDocument();
-        @$dom->loadXML($xmlString, LIBXML_NONET);
+        if (!@$dom->loadXML($xmlString, LIBXML_NONET) || $dom->getElementsByTagName('channel')->length === 0) {
+            $this->sourceErrors[] = $this->syncState->sourceFailure($feedSource, new \RuntimeException('Invalid RSS XML'), 'xml');
+            return 0;
+        }
         $xpath = new \DOMXPath($dom);
         $xpath->registerNamespace('content', 'http://purl.org/rss/1.0/modules/content/');
 

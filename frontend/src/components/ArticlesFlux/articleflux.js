@@ -5,6 +5,7 @@ import { ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@hero
 import SelectFlux from "../SelecteurFlux/SelectFlux";
 import Search from "../SearchBar/search";
 import CompactArticleGrid from "./CompactArticleGrid";
+import LastRssSync from "./LastRssSync";
 import { BASE_URL } from "@/services/api";
 import { CATEGORIES, useCategory } from "@/context/CategoryContext";
 import { sourceIdentity, matchesSource, loadCategoryArticles } from "@/lib/source-filter.mjs";
@@ -97,6 +98,7 @@ export default function ArticleFlux() {
         <div>
           <p className="articles-eyebrow">{category}</p>
           <h1 id="articles-title" ref={heading} tabIndex={-1}>Articles</h1>
+          <LastRssSync />
           <p className="articles-summary" role="status">{loading ? "Chargement des articles…" : error ? "Chargement interrompu" : `${totalItems} article${totalItems === 1 ? "" : "s"}${search ? (totalItems === 1 ? " trouvé" : " trouvés") : " à découvrir"}${totalPages > 1 ? ` · Page ${currentPage} sur ${totalPages}` : ""}`}</p>
         </div>
         <Search onSearch={handleSearch} />

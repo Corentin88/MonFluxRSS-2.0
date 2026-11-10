@@ -40,6 +40,7 @@ security:
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
     access_control:
+        - { path: ^/api/rss-sync$, methods: [GET], roles: PUBLIC_ACCESS }
         # Accès public seulement en lecture
         - { path: ^/api/feed_sources, methods: [GET], roles: PUBLIC_ACCESS }
         - { path: ^/api/articles, methods: [GET], roles: PUBLIC_ACCESS }
