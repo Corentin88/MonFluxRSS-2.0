@@ -1,0 +1,50 @@
+name: monfluxrss-v2
+services:
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "1"
+      APP_SECRET: ${APP_SECRET:?Renseigner APP_SECRET dans .env}
+      DATABASE_URL: ${DATABASE_URL:?Renseigner DATABASE_URL dans .env}
+      JWT_SECRET_KEY: /run/fluxrss-jwt/private.pem
+      JWT_PUBLIC_KEY: /run/fluxrss-jwt/public.pem
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?Renseigner JWT_PASSPHRASE dans .env}
+      CORS_ALLOW_ORIGIN: '^http://localhost:${FRONTEND_PORT:-18300}\z'
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      MAILER_DSN: null://null
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18800}:80"
+    volumes:
+      - type: bind
+        source: ./backend/config/jwt
+        target: /run/fluxrss-jwt
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [app, database]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:${BACKEND_PORT:-18800}
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-18300}:3000"
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+networks:
+  app:
+  database:
+    external: true
+    name: ${DATABASE_NETWORK:-sgbd_default}
