@@ -1,9 +1,9 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import SelectFlux from "../SelecteurFlux/SelectFlux";
 import Search from "../SearchBar/search";
 import { BASE_URL } from "@/services/api";
+import { safeHttpUrl, sanitizeRssDescription, youtubeEmbedUrl } from "@/lib/rss-content.mjs";
 // Composant principal pour afficher la liste des articles
 // Gère le chargement, la pagination, la recherche et l'affichage des articles
 export default function ArticleFlux() {
@@ -20,7 +20,6 @@ export default function ArticleFlux() {
   const [search, setSearch] = useState(""); // Terme de recherche
   const [showScrollButton, setShowScrollButton] = useState(false); // Afficher le bouton de défilement
 
-  const router = useRouter();
 
   // Fonction pour générer les numéros de page à afficher dans la pagination
   const getPageNumbers = () => {
@@ -40,34 +39,6 @@ export default function ArticleFlux() {
     }
     return pages;
   };
-
-  // Fonction pour tronquer le texte trop long
-  function truncateText(text, maxLength = 200) {
-    if (!text) return "";
-    return text.length > maxLength ? text.slice(0, maxLength) + "…" : text;
-  }
-
-  // Fonction pour extraire l'ID d'une vidéo YouTube à partir d'une URL
-  function extractYouTubeId(url) {
-    try {
-      const parsedUrl = new URL(url);
-      // Cas 1 : lien classique "watch?v="
-      if (parsedUrl.hostname.includes("youtube.com") && parsedUrl.searchParams.get("v")) {
-        return parsedUrl.searchParams.get("v");
-      }
-      // Cas 2 : lien court "youtu.be/xxxx"
-      if (parsedUrl.hostname === "youtu.be") {
-        return parsedUrl.pathname.slice(1);
-      }
-      // Cas 3 : shorts "youtube.com/shorts/xxxx"
-      if (parsedUrl.pathname.startsWith("/shorts/")) {
-        return parsedUrl.pathname.split("/")[2];
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
 
   // Fonction pour récupérer les articles depuis l'API
   const fetchArticles = useCallback(
@@ -135,11 +106,6 @@ export default function ArticleFlux() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Gestion du clic sur un article
-  const handleClick = (articleId) => {
-    router.push(`/articles/${articleId}`);
-  };
-
   // Gestion de la recherche
   const handleSearch = useCallback((q) => {
     setSearch(q);
@@ -170,19 +136,27 @@ export default function ArticleFlux() {
         {/* Liste des articles */}
         <ul className="space-y-4 w-full break-words inline-block">
           {articles.map(({ id, title, publishedAt, description, feedSource, link }) => {
-            const videoId = extractYouTubeId(link);
-            const isYouTube = Boolean(videoId);
+            const articleUrl = safeHttpUrl(link);
+            const embedUrl = youtubeEmbedUrl(articleUrl);
+            const isYouTube = Boolean(embedUrl);
+            const openArticle = (event) => {
+              // Links in the description keep their own safe destination.
+              if (event.target.closest("a, button, iframe")) return;
+              if (articleUrl) window.open(articleUrl, "_blank", "noopener,noreferrer");
+            };
 
             return (
               <li
                 key={id}
-                onClick={() => window.open(link, '_blank', 'noopener,noreferrer')}
+                onClick={openArticle}
                 className="cursor-pointer border p-4 rounded bg-orange-50 hover:bg-orange-200 hover:scale-104 transition-all duration-200 w-full shadow-lg"
-                role="link"
-                tabIndex={0}
+                role={articleUrl ? "link" : undefined}
+                tabIndex={articleUrl ? 0 : undefined}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
-                    window.open(link, '_blank', 'noopener,noreferrer');
+                    if (e.target !== e.currentTarget) return;
+                    e.preventDefault();
+                    openArticle(e);
                   }
                 }}
               >
@@ -197,8 +171,10 @@ export default function ArticleFlux() {
                     <iframe
                       width="100%"
                       height="315"
-                      src={`https://www.youtube.com/embed/${videoId}`}
+                      src={embedUrl}
                       title={title}
+                      sandbox="allow-scripts allow-same-origin allow-presentation"
+                      referrerPolicy="strict-origin-when-cross-origin"
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
@@ -207,9 +183,9 @@ export default function ArticleFlux() {
                   </div>
                 ) : (
                   // Affichage du contenu de l'article
-                  <p
+                  <div
                     className="description-content mt-1 text-gray-700 text-sm bg-gray-50"
-                    dangerouslySetInnerHTML={{ __html: description }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRssDescription(description, articleUrl) }}
                   />
                 )}
 
