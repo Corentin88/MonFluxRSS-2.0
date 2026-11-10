@@ -36,16 +36,16 @@ class ArticleFetcherService
      * @param FeedSourceRepository $feedRepo Repository des sources de flux
      * @param ArticleRepository $articleRepo Repository des articles
      * @param EntityManagerInterface $em Gestionnaire d'entités Doctrine
-     * @param HttpClientInterface $httpClient Client HTTP Symfony
+     * @param RssHttpClient $httpClient Client HTTP protégé contre les SSRF
      */
     public function __construct(
         private FeedSourceRepository $feedRepo,
         private ArticleRepository $articleRepo,
         private EntityManagerInterface $em,
-        HttpClientInterface $httpClient
+        RssHttpClient $httpClient
     ) {
         // Initialisation du client FeedIo avec Httplug
-        $client = new FeedIoHttpClient(new HttplugClient());
+        $client = new FeedIoHttpClient(new HttplugClient($httpClient));
         $this->feedIo = new FeedIo($client, new NullLogger());
         $this->httpClient = $httpClient;
     }
@@ -163,7 +163,7 @@ class ArticleFetcherService
 
         // Traitement du XML avec DOMDocument
         $dom = new \DOMDocument();
-        @$dom->loadXML($xmlString);
+        @$dom->loadXML($xmlString, LIBXML_NONET);
         $xpath = new \DOMXPath($dom);
         $xpath->registerNamespace('content', 'http://purl.org/rss/1.0/modules/content/');
 

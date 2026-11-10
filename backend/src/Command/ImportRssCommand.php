@@ -14,6 +14,7 @@ use Symfony\Component\HttpClient\HttplugClient;
 use Psr\Log\NullLogger;
 use App\Entity\FeedSource;
 use App\Entity\Article;
+use App\Service\RssHttpClient;
 
 /**
  * Commande d'importation des flux RSS
@@ -35,13 +36,13 @@ class ImportRssCommand extends Command
      * 
      * @param EntityManagerInterface $em Gestionnaire d'entités pour la persistance des données
      */
-    public function __construct(EntityManagerInterface $em)
+    public function __construct(EntityManagerInterface $em, RssHttpClient $httpClient)
     {
         parent::__construct();
         $this->em = $em;
 
         // Initialisation du client HTTP pour la lecture des flux
-        $client = new FeedIoHttpClient(new HttplugClient());
+        $client = new FeedIoHttpClient(new HttplugClient($httpClient));
         $logger = new NullLogger();
 
         // Création de l'instance FeedIo pour le traitement des flux RSS
