@@ -1,137 +1,69 @@
-// Directive pour indiquer que ce composant s'exécute côté client
 "use client";
-// Importation des hooks nécessaires de React
-import { useState } from "react";
-// Importation du hook de navigation de Next.js
-import { useRouter } from "next/navigation";
-// Importation du composant Link pour la navigation
+
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { PlusCircleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import { BASE_URL } from "@/services/api";
-// Composant principal pour l'ajout d'un flux RSS
+import { CATEGORIES } from "@/context/CategoryContext";
+import { useAuth } from "@/context/AuthContext";
+import { safeHttpUrl } from "@/lib/rss-content.mjs";
+import { formError } from "@/lib/form-errors.mjs";
+import FormFeedback from "@/components/FormFeedback";
+
 export default function AjoutFlux() {
-  // États pour gérer les données du formulaire
-  const [name, setName] = useState("");        // Nom du flux
-  const [url, setUrl] = useState("");          // URL du flux
-  const [message, setMessage] = useState(null); // Message de statut (succès/erreur)
-  const [type, setType] = useState("");        // Type de flux (catégorie)
+  const { isLogged, isAdmin } = useAuth();
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [type, setType] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const pending = useRef(false);
+  const urlField = useRef(null);
+  const nameField = useRef(null);
 
-  // Initialisation du routeur pour la navigation
-  const router = useRouter();
-
-  // Fonction de soumission du formulaire
-  const handleSubmit = async (e) => {
-    e.preventDefault(); // Empêche le rechargement de la page
-
-    setMessage(null); // Réinitialise les messages précédents
-
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (pending.current) return;
+    setError(""); setSuccess("");
+    if (!name.trim()) { setError("Indiquez un nom pour identifier la source."); nameField.current?.focus(); return; }
+    if (!safeHttpUrl(url.trim())) { setError("L’adresse du flux doit utiliser HTTP ou HTTPS, sans identifiants dans l’URL."); urlField.current?.focus(); return; }
+    pending.current = true; setSaving(true);
     try {
-      // Envoi de la requête POST à l'API pour créer un nouveau flux
       const response = await fetch(`${BASE_URL}/api/feed_sources`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          // Récupération du token JWT depuis le stockage local pour l'authentification
-          Authorization: `Bearer ${localStorage.getItem("jwt")}`,
-        },
-        // Envoi des données du formulaire au format JSON
-        body: JSON.stringify({ name, url, type }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("jwt")}` },
+        body: JSON.stringify({ name: name.trim(), url: url.trim(), type }),
       });
+      if (!response.ok) throw new Error(await formError(response, "Impossible d’ajouter cette source."));
+      setSuccess(`La source « ${name.trim()} » a été ajoutée.`);
+      setName(""); setUrl(""); setType("");
+      window.dispatchEvent(new CustomEvent("fluxAdded"));
+    } catch (err) {
+      setError(err instanceof TypeError ? "Le serveur est injoignable. Vérifiez votre connexion puis réessayez." : err.message);
+    } finally { pending.current = false; setSaving(false); }
+  }
 
-      // Vérification si la réponse est OK (statut 2xx)
-      if (!response.ok) {
-        // En cas d'erreur, on extrait le message d'erreur de la réponse
-        const errorData = await response.json();
-        throw new Error(
-          errorData["hydra:description"] || "Erreur lors de l'ajout"
-        );
-      }
-
-      // Si la réponse est OK, on affiche un message de succès et on réinitialise les champs du formulaire
-      setMessage("Flux ajouté avec succès !");
-      setName("");
-      setUrl("");
-      setType("");
-      // Redirection vers la page d'accueil après 2 secondes
-      // IMPORTANT: Déclencher l'événement de rafraîchissement
-      // Envoyer un événement personnalisé que la page Sources peut écouter
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('fluxAdded'));
-      }
-      setTimeout(() => {
-        router.push("/");
-      }, 2000);
-    } catch (error) {
-      // En cas d'erreur, on affiche le message d'erreur
-      setMessage(error.message);
-    }
-  };
-
-  // Retourne le JSX pour le formulaire d'ajout de flux
   return (
-    <div className="max-w-xl mx-auto mt-10 p-4 border rounded shadow bg-orange-50">
-      <h1 className="text-2xl font-bold mb-4">Ajouter un flux RSS</h1>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Champ pour le nom du flux RSS */}
-        <div>
-          <label className="block font-medium">Nom</label>
-          <input
-            type="text"
-            className="w-full p-2 border rounded bg-orange-100 hover:bg-orange-200"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
+    <section className="secondary-page form-page" aria-labelledby="add-title">
+      <div className="secondary-heading"><div><p className="page-eyebrow">Administration</p><h1 id="add-title">Ajouter une source</h1><p>Donnez une place à une nouvelle source dans votre veille.</p></div></div>
+      {!isAdmin ? <div className="secondary-state"><h2>Accès réservé aux administrateurs</h2><p>{isLogged ? "Votre compte ne dispose pas des droits nécessaires pour ajouter une source." : "Connectez-vous pour ajouter une source RSS."}</p>{!isLogged && <Link href="/login" className="secondary-button primary">Se connecter</Link>}</div> : <div className="form-layout">
+        <div className="secondary-panel">
+          <div className="panel-heading"><PlusCircleIcon aria-hidden="true" /><div><h2>Informations de la source</h2><p>Tous les champs sont obligatoires.</p></div></div>
+          <FormFeedback message={error} id="add-error" />
+          <FormFeedback kind="success" message={success} />
+          <form onSubmit={handleSubmit} className="secondary-form" aria-busy={saving} aria-describedby={error ? "add-error" : undefined}>
+            <fieldset disabled={saving}>
+              <legend className="sr-only">Informations de la source</legend>
+              <div className="form-field"><label htmlFor="source-name">Nom de la source</label><input ref={nameField} id="source-name" name="name" type="text" maxLength={255} required value={name} onChange={event => setName(event.target.value)} placeholder="Ex. : Le journal de votre veille" autoComplete="off" aria-describedby="source-name-help" /><p id="source-name-help">Le nom qui apparaîtra sur les articles et dans vos sources.</p></div>
+              <div className="form-field"><label htmlFor="source-url">Adresse du flux RSS</label><input ref={urlField} id="source-url" name="url" type="url" maxLength={255} required value={url} onChange={event => setUrl(event.target.value)} placeholder="https://exemple.fr/feed.xml" autoComplete="url" aria-describedby="source-url-help" /><p id="source-url-help">L’adresse HTTP ou HTTPS du flux, différente parfois de la page d’accueil du site.</p></div>
+              <div className="form-field"><label htmlFor="source-category">Catégorie</label><select id="source-category" name="type" required value={type} onChange={event => setType(event.target.value)}><option value="">Choisir une catégorie</option>{CATEGORIES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+            </fieldset>
+            <div className="form-actions"><button type="submit" className="secondary-button primary" disabled={saving}>{saving && <ArrowPathIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{saving ? "Enregistrement…" : "Ajouter la source"}</button><Link href="/sources" className="secondary-button">Voir les sources</Link></div>
+          </form>
         </div>
-
-        {/* Champ pour l'URL du flux RSS */}
-        <div>
-          <label className="block font-medium">URL</label>
-          <input
-            type="url"
-            className="w-full p-2 border rounded bg-orange-100 hover:bg-orange-200"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            required
-          />
-        </div>
-
-        {/* Sélecteur de catégorie pour le flux */}
-        <div>
-          <label className="block font-medium">Type</label>
-          <select
-            name="type"
-            className="w-full p-2 border rounded bg-orange-100 hover:bg-orange-200"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            required
-          >
-            <option value="">-- Sélectionnez un type --</option>
-            <option value="veille techno">Veille techno</option>
-            <option value="jeux video">Jeux vidéo</option>
-            <option value="cuisine">Cuisine</option>
-            <option value="science et spatial">Science et spatial</option>
-          </select>
-        </div>
-        <button
-          type="submit"
-          className="bg-orange-500 hover:bg-orange-600 text-black font-bold text-lg hover:scale-105 transition-all duration-300 px-4 py-2 rounded"
-        >
-          Ajouter
-        </button>
-      </form>
-      {message && (
-        <div className="mt-4 text-center text-sm font-semibold text-green-600">
-          {message}
-        </div>
-      )}{" "}
-      <div className="mt-6 text-center">
-        <Link
-          href="/deleteFlux"
-          className="text-orange-600 underline hover:text-orange-800"
-        >
-          Supprimer un flux
-        </Link>
-      </div>
-    </div>
+        <aside className="form-aside"><span className="aside-kicker">Votre fil, vos sources</span><h2>Une veille bien organisée</h2><p>La catégorie facilite le classement. Vous pourrez ensuite filtrer le fil sur cette source depuis la page Sources RSS.</p><Link href="/sources">Consulter les sources existantes →</Link></aside>
+      </div>}
+    </section>
   );
 }

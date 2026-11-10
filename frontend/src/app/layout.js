@@ -1,34 +1,27 @@
-// Importation des styles globaux et des composants
 import "./globals.css";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { AuthProvider } from "@/context/AuthContext";
+import { CategoryProvider } from "@/context/CategoryContext";
 
-// Métadonnées de l'application (utilisées pour le SEO et l'onglet du navigateur)
 export const metadata = {
-  title: "Mon Flux RSS",
-  description: "Générez et gérez vos flux RSS personnalisés",
+  title: "MonFluxRSS — Votre espace de veille",
+  description: "Retrouvez vos sources et consultez les articles sur leurs sites d’origine.",
 };
 
-// Composant de mise en page racine qui enveloppe toute l'application
 export default function RootLayout({ children }) {
   return (
-    // Définition de la langue du document HTML
     <html lang="fr">
-      {/* Corps du document avec une hauteur minimale et une disposition en colonne */}
-      <body className="min-h-screen flex flex-col overflow-x-hidden">
-        {/* Fournisseur de contexte d'authentification pour toute l'application */}
+      <body>
         <AuthProvider>
-          {/* En-tête de l'application */}
-          <Header />
-          
-          {/* Contenu principal avec une largeur maximale et un espacement latéral */}
-          <main className="flex-grow max-w-4xl mx-auto w-full px-4">
-            {children} {/* Contenu des pages enfants */}
-          </main>
-          
-          {/* Pied de page positionné en bas de la page */}
-          <Footer className="mt-auto" />
+          <CategoryProvider>
+            <a href="#contenu" className="skip-link">Aller au contenu</a>
+            <Header />
+            <div className="app-body">
+              <main id="contenu" tabIndex={-1} className="app-main">{children}</main>
+              <Footer />
+            </div>
+          </CategoryProvider>
         </AuthProvider>
       </body>
     </html>
