@@ -13,7 +13,7 @@
     "@heroicons/react": "^2.2.0",
     "@heroui/button": "^2.2.23",
     "framer-motion": "^12.23.6",
-    "next": "^15.5.7",
+    "next": "^16.4.6",
     "react": "^19.2.1",
     "react-dom": "^19.2.1"
   },
