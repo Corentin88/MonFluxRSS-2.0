@@ -25,6 +25,16 @@ export function parseAccessibilityPreferences(serialized) {
   ]));
 }
 
+export function applyReadingPreferences(root, preferences) {
+  const size = isValid("textSize", preferences.textSize) ? preferences.textSize : 100;
+  if (size === 100) root.style.removeProperty("--reading-text-scale");
+  else root.style.setProperty("--reading-text-scale", String(size / 100));
+  if (preferences.textSpacing === true) root.dataset.textSpacing = "true";
+  else delete root.dataset.textSpacing;
+  if (size !== 100 || preferences.textSpacing === true) root.dataset.readingLayout = "true";
+  else delete root.dataset.readingLayout;
+}
+
 export function createAccessibilityStore(browser) {
   let preferences = { ...DEFAULT_ACCESSIBILITY_PREFERENCES };
   let storageAvailable = true;

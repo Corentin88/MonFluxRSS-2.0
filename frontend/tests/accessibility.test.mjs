@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
+import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyReadingPreferences, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
 
 function fixture({ stored, blocked = false, full = false } = {}) {
   const values = new Map([["monfluxrss-theme", "dark"], ["jwt", "test-account"]]);
@@ -90,4 +90,53 @@ test("subscribers observe updates and resets, then can unsubscribe", () => {
   unsubscribe();
   store.setPreference("highContrast", true);
   assert.equal(calls, 2);
+});
+
+function rootFixture() {
+  const styles = new Map([["overflow", "hidden"]]);
+  return {
+    styles,
+    dataset: { theme: "dark" },
+    style: { setProperty: (key, value) => styles.set(key, value), removeProperty: key => styles.delete(key) },
+  };
+}
+
+test("reading size and spacing apply independently, leaving theme, rem sizing and scroll locking untouched", () => {
+  const root = rootFixture();
+  for (const size of [90, 100, 110, 120]) {
+    for (const textSpacing of [false, true]) {
+      applyReadingPreferences(root, { ...defaults, textSize: size, textSpacing });
+      assert.equal(root.styles.get("--reading-text-scale"), size === 100 ? undefined : String(size / 100));
+      assert.equal(root.dataset.textSpacing, textSpacing ? "true" : undefined);
+      assert.equal(root.dataset.readingLayout, size !== 100 || textSpacing ? "true" : undefined);
+      assert.equal(root.dataset.theme, "dark");
+      assert.equal(root.styles.get("overflow"), "hidden");
+      assert.equal(root.styles.has("font-size"), false);
+      assert.equal(root.styles.has("zoom"), false);
+    }
+  }
+});
+
+test("stored reading choices are reapplied after reload and reset removes every reading override", () => {
+  const { browser } = fixture();
+  const store = createAccessibilityStore(browser);
+  const root = rootFixture();
+  const unsubscribe = store.subscribe(() => applyReadingPreferences(root, store.getSnapshot().preferences));
+  store.setPreference("textSize", 120);
+  store.setPreference("textSpacing", true);
+  const reloadedRoot = rootFixture();
+  applyReadingPreferences(reloadedRoot, createAccessibilityStore(browser).getSnapshot().preferences);
+  assert.deepEqual(reloadedRoot.dataset, root.dataset);
+  assert.deepEqual(reloadedRoot.styles, root.styles);
+  store.resetPreferences();
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+  unsubscribe();
+});
+
+test("invalid sizes and preferences reserved for later steps cannot apply reading overrides", () => {
+  const root = rootFixture();
+  applyReadingPreferences(root, { ...defaults, textSize: "120;zoom:2", textSpacing: "true", highContrast: true, underlineLinks: true, reducedMotion: "reduce", readingComfort: true });
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
 });

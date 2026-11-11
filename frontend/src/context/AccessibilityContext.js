@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { createAccessibilityStore, DEFAULT_ACCESSIBILITY_PREFERENCES } from "@/lib/accessibility.mjs";
+import { applyReadingPreferences, createAccessibilityStore, DEFAULT_ACCESSIBILITY_PREFERENCES } from "@/lib/accessibility.mjs";
 
 const AccessibilityContext = createContext(null);
 
@@ -12,7 +12,11 @@ export function AccessibilityProvider({ children }) {
   useEffect(() => {
     const store = createAccessibilityStore(window);
     storeRef.current = store;
-    const update = () => setState({ ...store.getSnapshot(), ready: true });
+    const update = () => {
+      const snapshot = store.getSnapshot();
+      applyReadingPreferences(document.documentElement, snapshot.preferences);
+      setState({ ...snapshot, ready: true });
+    };
     const unsubscribe = store.subscribe(update);
     update();
     return () => { unsubscribe(); storeRef.current = null; };

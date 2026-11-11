@@ -24,7 +24,7 @@ export default function AccessibilityPreferences() {
       <DialogBackdrop className="confirmation-backdrop" />
       <div className="confirmation-position"><DialogPanel id={id} className="accessibility-panel">
         <div className="accessibility-heading"><DialogTitle>Préférences d’accessibilité</DialogTitle><button type="button" data-autofocus className="icon-button" aria-label="Fermer les préférences d’accessibilité" onClick={() => setOpen(false)}><XMarkIcon aria-hidden="true" /></button></div>
-        <Description className="accessibility-intro">Préparez vos préférences de lecture. Elles sont mémorisées dans ce navigateur ; leurs effets seront disponibles prochainement.</Description>
+        <Description className="accessibility-intro">La taille et l’espacement du texte s’appliquent immédiatement. Les autres adaptations seront disponibles prochainement. Vos choix sont mémorisés dans ce navigateur.</Description>
         {!storageAvailable && <p className="accessibility-notice" role="status">Stockage indisponible : vos choix sont conservés uniquement pour cette visite.</p>}
         <fieldset className="accessibility-options">
           <legend>Lecture et affichage</legend>
