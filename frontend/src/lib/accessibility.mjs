@@ -39,6 +39,11 @@ export function applyContrastPreference(root, preferences) {
   else delete root.dataset.highContrast;
 }
 
+export function applyMotionPreference(root, preferences) {
+  if (preferences.reducedMotion === "reduce") root.dataset.reducedMotion = "true";
+  else delete root.dataset.reducedMotion;
+}
+
 export function createAccessibilityStore(browser) {
   let preferences = { ...DEFAULT_ACCESSIBILITY_PREFERENCES };
   let storageAvailable = true;

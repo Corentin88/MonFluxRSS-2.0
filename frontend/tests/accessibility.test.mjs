@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyContrastPreference, applyReadingPreferences, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
+import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyContrastPreference, applyMotionPreference, applyReadingPreferences, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
 
 function fixture({ stored, blocked = false, full = false } = {}) {
   const values = new Map([["monfluxrss-theme", "dark"], ["jwt", "test-account"]]);
@@ -170,4 +170,41 @@ test("contrast applies immediately, persists, and resets independently from them
     assert.deepEqual(root.dataset, { theme: "dark" });
   }
   unsubscribe();
+});
+
+test("user motion reduction applies immediately, persists and resets without overriding system CSS", () => {
+  const { browser } = fixture();
+  const store = createAccessibilityStore(browser);
+  const root = rootFixture();
+  const unsubscribe = store.subscribe(() => applyMotionPreference(root, store.getSnapshot().preferences));
+  store.setPreference("reducedMotion", "reduce");
+  assert.equal(root.dataset.reducedMotion, "true");
+  const reloaded = rootFixture();
+  applyMotionPreference(reloaded, createAccessibilityStore(browser).getSnapshot().preferences);
+  assert.deepEqual(reloaded.dataset, root.dataset);
+  store.setPreference("reducedMotion", "system");
+  assert.equal(root.dataset.reducedMotion, undefined);
+  store.setPreference("reducedMotion", "reduce");
+  store.resetPreferences();
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+  unsubscribe();
+});
+
+test("motion reduction remains usable when storage is blocked, with other preferences preserved", () => {
+  const store = createAccessibilityStore(fixture({ blocked: true }).browser);
+  const root = rootFixture();
+  root.dataset.highContrast = "true";
+  root.dataset.textSpacing = "true";
+  store.setPreference("reducedMotion", "reduce");
+  applyMotionPreference(root, store.getSnapshot().preferences);
+  assert.equal(root.dataset.reducedMotion, "true");
+  for (const value of ["system", "normal", "false", false, null, undefined]) {
+    applyMotionPreference(root, { reducedMotion: value });
+    assert.equal(root.dataset.reducedMotion, undefined);
+  }
+  assert.deepEqual(root.dataset, { theme: "dark", highContrast: "true", textSpacing: "true" });
+  assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+  assert.equal(store.getSnapshot().storageAvailable, false);
+  assert.throws(() => store.setPreference("reducedMotion", "normal"), TypeError);
 });

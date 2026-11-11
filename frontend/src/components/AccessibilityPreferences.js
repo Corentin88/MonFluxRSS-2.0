@@ -23,13 +23,14 @@ export default function AccessibilityPreferences() {
       <DialogBackdrop className="confirmation-backdrop" />
       <div className="confirmation-position"><DialogPanel id={id} className="accessibility-panel">
         <div className="accessibility-heading"><DialogTitle>Préférences d’accessibilité</DialogTitle><button type="button" data-autofocus className="icon-button" aria-label="Fermer les préférences d’accessibilité" onClick={() => setOpen(false)}><XMarkIcon aria-hidden="true" /></button></div>
-        <Description className="accessibility-intro">La taille, l’espacement du texte et le contraste renforcé s’appliquent immédiatement. Les autres adaptations seront disponibles prochainement. Vos choix sont mémorisés dans ce navigateur.</Description>
+        <Description className="accessibility-intro">La taille, l’espacement du texte, le contraste renforcé et la réduction des animations s’appliquent immédiatement. Le confort de lecture sera disponible prochainement. Vos choix sont mémorisés dans ce navigateur.</Description>
         {!storageAvailable && <p className="accessibility-notice" role="status">Stockage indisponible : vos choix sont conservés uniquement pour cette visite.</p>}
         <fieldset className="accessibility-options">
           <legend>Lecture et affichage</legend>
           <label className="accessibility-select"><span>Taille du texte</span><select value={preferences.textSize} onChange={event => setPreference("textSize", Number(event.target.value))}>{[90, 100, 110, 120].map(size => <option key={size} value={size}>{size} %{size === 100 ? " (par défaut)" : ""}</option>)}</select></label>
           {toggles.map(([key, label]) => <label key={key} className="accessibility-toggle"><input type="checkbox" checked={preferences[key]} onChange={event => setPreference(key, event.target.checked)} /><span>{label}</span></label>)}
-          <label className="accessibility-select"><span>Animations</span><select value={preferences.reducedMotion} onChange={event => setPreference("reducedMotion", event.target.value)}><option value="system">Selon le système</option><option value="reduce">Réduites</option></select></label>
+          <label className="accessibility-select"><span>Animations</span><select aria-describedby={`${id}-motion-help`} value={preferences.reducedMotion} onChange={event => setPreference("reducedMotion", event.target.value)}><option value="system">Selon le système</option><option value="reduce">Réduites</option></select></label>
+          <p id={`${id}-motion-help`} className="accessibility-motion-help">La réduction demandée par votre appareil reste toujours respectée.</p>
           <div className="accessibility-future"><span>Adaptation des couleurs</span><span>À venir</span><p>Les besoins liés au daltonisme seront étudiés avant de proposer des options.</p></div>
         </fieldset>
         <div className="accessibility-actions"><button type="button" onClick={resetPreferences}>Réinitialiser les préférences</button><button type="button" onClick={() => setOpen(false)}>Fermer</button></div>
