@@ -55,7 +55,7 @@ function DeleteSourceForm({ sources, loading, error: loadError, reload }) {
         {source && <div className="selected-source"><strong>{source.name}</strong><span>{CATEGORIES.find(item => item.value === source.type)?.label || source.type}</span><span>{safeHttpUrl(source.url) || "Adresse indisponible"}</span></div>}
         <div className="form-actions"><button type="submit" className="secondary-button danger" disabled={!source || saving}><TrashIcon aria-hidden="true" />Supprimer cette source</button><Link href="/sources" className="secondary-button">Retour aux sources</Link></div>
       </form>}
-    <Dialog open={Boolean(confirmation)} onClose={() => { if (!pending.current) setConfirmation(null); }} className="confirmation-dialog">
+    <Dialog open={Boolean(confirmation)} onClose={() => { if (!pending.current) setConfirmation(null); }} className="confirmation-dialog source-delete-dialog">
       <DialogBackdrop className="confirmation-backdrop" />
       <div className="confirmation-position"><DialogPanel className="confirmation-panel">
         <span className="confirmation-icon"><ExclamationTriangleIcon aria-hidden="true" /></span>

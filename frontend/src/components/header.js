@@ -7,13 +7,15 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import {
   RssIcon, Squares2X2Icon, BookOpenIcon, PlusCircleIcon, TrashIcon,
   Bars3Icon, XMarkIcon, ArrowPathIcon, ArrowRightOnRectangleIcon,
-  ArrowLeftOnRectangleIcon, ChevronRightIcon,
+  ArrowLeftOnRectangleIcon, ChevronRightIcon, CheckIcon, MoonIcon, SunIcon,
   CpuChipIcon, PuzzlePieceIcon, CakeIcon, RocketLaunchIcon, ArrowUpRightIcon,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "@/context/AuthContext";
 import { CATEGORIES, useCategory } from "@/context/CategoryContext";
+import { useTheme } from "@/context/ThemeContext";
 import api from "@/services/api";
 import RssSyncDiagnostics from "@/components/RssSyncDiagnostics";
+import AccessibilityPreferences from "@/components/AccessibilityPreferences";
 
 const categoryIcons = [CpuChipIcon, PuzzlePieceIcon, CakeIcon, RocketLaunchIcon];
 const navigation = [
@@ -55,7 +57,7 @@ function Navigation({ pathname, isAdmin, onNavigate, onDiagnostics }) {
             const active = pathname === "/" && selectedType === value;
             return (
               <Link key={value} href="/" aria-current={active ? "true" : undefined} className={`nav-link category-link ${active ? "is-selected" : ""}`} onClick={() => { setSelectedType(value); onNavigate?.(); }}>
-                <Icon aria-hidden="true" /><span>{label}</span>{active && <span className="category-dot" aria-hidden="true" />}
+                <Icon aria-hidden="true" /><span>{label}</span>{active && <><span className="category-dot" aria-hidden="true" /><CheckIcon className="selection-check" aria-hidden="true" /></>}
               </Link>
             );
           })}
@@ -75,6 +77,9 @@ export default function Header() {
   const pathname = usePathname();
   const { isLogged, isAdmin, logout } = useAuth();
   const { selectedType } = useCategory();
+  const { resolvedTheme, setPreference } = useTheme();
+  const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+  const themeAction = nextTheme === "light" ? "Activer le mode clair" : "Activer le mode sombre";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   function openDiagnostics() { setMobileOpen(false); setDiagnosticsOpen(true); }
@@ -122,6 +127,17 @@ export default function Header() {
           {pathname === "/" && <span className="header-badge">Vue par catégorie</span>}
         </div>
         <div className="header-actions">
+          <button
+            type="button"
+            className="icon-button theme-toggle"
+            aria-label={themeAction}
+            title={themeAction}
+            disabled={resolvedTheme === null}
+            onClick={() => setPreference(nextTheme)}
+          >
+            {resolvedTheme === "dark" ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
+          </button>
+          <AccessibilityPreferences />
           {isLogged ? (
             <>
               {isAdmin && <button type="button" className="shell-button" onClick={handleUpdate} disabled={isUpdating} aria-label={isUpdating ? "Actualisation en cours" : "Actualiser les articles"}>
@@ -130,7 +146,7 @@ export default function Header() {
               <button type="button" onClick={logout} className="icon-button" aria-label="Se déconnecter" title="Se déconnecter"><ArrowLeftOnRectangleIcon aria-hidden="true" /></button>
             </>
           ) : (
-            <Link href="/login" className="shell-button primary" aria-current={pathname === "/login" ? "page" : undefined}><ArrowRightOnRectangleIcon aria-hidden="true" /><span>Se connecter</span></Link>
+            <Link href="/login" className="shell-button primary header-login" aria-label="Se connecter" aria-current={pathname === "/login" ? "page" : undefined}><ArrowRightOnRectangleIcon aria-hidden="true" /><span className="header-login-label">Se connecter</span></Link>
           )}
         </div>
       </header>
