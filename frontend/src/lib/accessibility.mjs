@@ -3,7 +3,6 @@ export const DEFAULT_ACCESSIBILITY_PREFERENCES = Object.freeze({
   textSize: 100,
   textSpacing: false,
   highContrast: false,
-  underlineLinks: false,
   reducedMotion: "system",
   readingComfort: false,
   colorVision: "default",
@@ -33,6 +32,11 @@ export function applyReadingPreferences(root, preferences) {
   else delete root.dataset.textSpacing;
   if (size !== 100 || preferences.textSpacing === true) root.dataset.readingLayout = "true";
   else delete root.dataset.readingLayout;
+}
+
+export function applyContrastPreference(root, preferences) {
+  if (preferences.highContrast === true) root.dataset.highContrast = "true";
+  else delete root.dataset.highContrast;
 }
 
 export function createAccessibilityStore(browser) {

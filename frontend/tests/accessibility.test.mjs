@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyReadingPreferences, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
+import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyContrastPreference, applyReadingPreferences, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
 
 function fixture({ stored, blocked = false, full = false } = {}) {
   const values = new Map([["monfluxrss-theme", "dark"], ["jwt", "test-account"]]);
@@ -30,7 +30,7 @@ test("malformed, unversioned or unsupported stored values safely fall back to de
     assert.deepEqual(parseAccessibilityPreferences(value), defaults);
   }
   assert.deepEqual(parseAccessibilityPreferences(JSON.stringify({ version: 1, preferences: {
-    textSize: 999, textSpacing: "true", highContrast: true, underlineLinks: 1,
+    textSize: 999, textSpacing: "true", highContrast: true,
     reducedMotion: "none", readingComfort: false, colorVision: "unverified", arbitrary: true,
   } })), { ...defaults, highContrast: true });
 });
@@ -38,10 +38,10 @@ test("malformed, unversioned or unsupported stored values safely fall back to de
 test("validated choices persist across visits and remain independent of the account", () => {
   const { browser, values } = fixture();
   const store = createAccessibilityStore(browser);
-  for (const [key, value] of Object.entries({ textSize: 120, textSpacing: true, highContrast: true, underlineLinks: true, reducedMotion: "reduce", readingComfort: true })) {
+  for (const [key, value] of Object.entries({ textSize: 120, textSpacing: true, highContrast: true, reducedMotion: "reduce", readingComfort: true })) {
     store.setPreference(key, value);
   }
-  const expected = { ...defaults, textSize: 120, textSpacing: true, highContrast: true, underlineLinks: true, reducedMotion: "reduce", readingComfort: true };
+  const expected = { ...defaults, textSize: 120, textSpacing: true, highContrast: true, reducedMotion: "reduce", readingComfort: true };
   assert.deepEqual(createAccessibilityStore(browser).getSnapshot().preferences, expected);
   values.delete("jwt");
   assert.deepEqual(createAccessibilityStore(browser).getSnapshot().preferences, expected);
@@ -64,8 +64,8 @@ test("blocked or full storage keeps choices usable in memory and reports persist
   for (const options of [{ blocked: true }, { full: true }]) {
     const { browser } = fixture(options);
     const store = createAccessibilityStore(browser);
-    store.setPreference("underlineLinks", true);
-    assert.equal(store.getSnapshot().preferences.underlineLinks, true);
+    store.setPreference("highContrast", true);
+    assert.equal(store.getSnapshot().preferences.highContrast, true);
     assert.equal(store.getSnapshot().storageAvailable, false);
     store.resetPreferences();
     assert.deepEqual(store.getSnapshot().preferences, defaults);
@@ -134,9 +134,40 @@ test("stored reading choices are reapplied after reload and reset removes every 
   unsubscribe();
 });
 
-test("invalid sizes and preferences reserved for later steps cannot apply reading overrides", () => {
+test("invalid sizes and non-reading preferences cannot apply reading overrides", () => {
   const root = rootFixture();
-  applyReadingPreferences(root, { ...defaults, textSize: "120;zoom:2", textSpacing: "true", highContrast: true, underlineLinks: true, reducedMotion: "reduce", readingComfort: true });
+  applyReadingPreferences(root, { ...defaults, textSize: "120;zoom:2", textSpacing: "true", highContrast: true, reducedMotion: "reduce", readingComfort: true });
   assert.deepEqual(root.dataset, { theme: "dark" });
   assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+});
+
+test("legacy link-underlining data is discarded without losing other saved choices", () => {
+  const { browser, values } = fixture({ stored: JSON.stringify({ version: 1, preferences: {
+    textSize: 120, textSpacing: true, highContrast: true, underlineLinks: true,
+  } }) });
+  const store = createAccessibilityStore(browser);
+  assert.deepEqual(store.getSnapshot().preferences, { ...defaults, textSize: 120, textSpacing: true, highContrast: true });
+  assert.throws(() => store.setPreference("underlineLinks", true), TypeError);
+  store.setPreference("textSize", 110);
+  assert.equal(Object.hasOwn(JSON.parse(values.get(ACCESSIBILITY_STORAGE_KEY)).preferences, "underlineLinks"), false);
+});
+
+test("contrast applies immediately, persists, and resets independently from theme and reading settings", () => {
+  const { browser } = fixture();
+  const store = createAccessibilityStore(browser);
+  const root = rootFixture();
+  const unsubscribe = store.subscribe(() => applyContrastPreference(root, store.getSnapshot().preferences));
+  store.setPreference("highContrast", true);
+  assert.equal(root.dataset.highContrast, "true");
+  const reloaded = rootFixture();
+  applyContrastPreference(reloaded, createAccessibilityStore(browser).getSnapshot().preferences);
+  assert.deepEqual(reloaded.dataset, root.dataset);
+  assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+  store.resetPreferences();
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  for (const value of [false, "true", null, undefined]) {
+    applyContrastPreference(root, { highContrast: value });
+    assert.deepEqual(root.dataset, { theme: "dark" });
+  }
+  unsubscribe();
 });

@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
-const colors = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[\da-f]{6})/gi)].map(([, name, value]) => [name, value]));
+const palette = css.match(/:root\[data-theme="dark"\]\s*\{([^}]+)\}/)[1];
+const colors = Object.fromEntries([...palette.matchAll(/--([\w-]+):\s*(#[\da-f]{6})/gi)].map(([, name, value]) => [name, value]));
+colors["form-danger-hover"] = css.match(/--form-danger-hover:\s*(#[\da-f]{6})/i)[1];
 
 function luminance(hex) {
   const rgb = hex.slice(1).match(/../g).map(channel => {
