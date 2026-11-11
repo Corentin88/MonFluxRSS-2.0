@@ -15,6 +15,7 @@ import { CATEGORIES, useCategory } from "@/context/CategoryContext";
 import { useTheme } from "@/context/ThemeContext";
 import api from "@/services/api";
 import RssSyncDiagnostics from "@/components/RssSyncDiagnostics";
+import AccessibilityPreferences from "@/components/AccessibilityPreferences";
 
 const categoryIcons = [CpuChipIcon, PuzzlePieceIcon, CakeIcon, RocketLaunchIcon];
 const navigation = [
@@ -136,6 +137,7 @@ export default function Header() {
           >
             {resolvedTheme === "dark" ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
           </button>
+          <AccessibilityPreferences />
           {isLogged ? (
             <>
               {isAdmin && <button type="button" className="shell-button" onClick={handleUpdate} disabled={isUpdating} aria-label={isUpdating ? "Actualisation en cours" : "Actualiser les articles"}>
@@ -144,7 +146,7 @@ export default function Header() {
               <button type="button" onClick={logout} className="icon-button" aria-label="Se déconnecter" title="Se déconnecter"><ArrowLeftOnRectangleIcon aria-hidden="true" /></button>
             </>
           ) : (
-            <Link href="/login" className="shell-button primary" aria-current={pathname === "/login" ? "page" : undefined}><ArrowRightOnRectangleIcon aria-hidden="true" /><span>Se connecter</span></Link>
+            <Link href="/login" className="shell-button primary header-login" aria-label="Se connecter" aria-current={pathname === "/login" ? "page" : undefined}><ArrowRightOnRectangleIcon aria-hidden="true" /><span className="header-login-label">Se connecter</span></Link>
           )}
         </div>
       </header>

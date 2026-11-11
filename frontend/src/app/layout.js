@@ -4,6 +4,7 @@ import Footer from "@/components/footer";
 import { AuthProvider } from "@/context/AuthContext";
 import { CategoryProvider } from "@/context/CategoryContext";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { AccessibilityProvider } from "@/context/AccessibilityContext";
 import { themeBootstrapScript } from "@/lib/theme.mjs";
 
 export const metadata = {
@@ -19,16 +20,18 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <ThemeProvider>
-          <AuthProvider>
-            <CategoryProvider>
-              <a href="#contenu" className="skip-link">Aller au contenu</a>
-              <Header />
-              <div className="app-body">
-                <main id="contenu" tabIndex={-1} className="app-main">{children}</main>
-                <Footer />
-              </div>
-            </CategoryProvider>
-          </AuthProvider>
+          <AccessibilityProvider>
+            <AuthProvider>
+              <CategoryProvider>
+                <a href="#contenu" className="skip-link">Aller au contenu</a>
+                <Header />
+                <div className="app-body">
+                  <main id="contenu" tabIndex={-1} className="app-main">{children}</main>
+                  <Footer />
+                </div>
+              </CategoryProvider>
+            </AuthProvider>
+          </AccessibilityProvider>
         </ThemeProvider>
       </body>
     </html>
