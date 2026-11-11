@@ -24,7 +24,7 @@ test("dark shell text and icons retain at least 4.5:1 contrast in normal and hov
     ["foreground", "background"], ["muted", "background"],
     ["foreground", "surface"], ["muted", "surface"],
     ["brand", "surface"], ["accent", "surface"],
-    ["brand", "shell-hover"], ["foreground", "shell-active"],
+    ["brand", "shell-hover"], ["foreground", "shell-hover"], ["foreground", "shell-active"],
     ["accent", "shell-selected"], ["brand", "shell-note"],
     ["muted", "shell-note"], ["background", "accent"], ["background", "brand"],
   ];

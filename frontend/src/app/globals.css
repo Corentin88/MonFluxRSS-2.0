@@ -278,7 +278,7 @@ button.article-source:hover { color: var(--brand); border-bottom-color: var(--br
 .article-card-footer { margin: 0; padding-top: .25rem; }
 .text-only { background: linear-gradient(145deg, white 70%, #f3f8f7); }
 .article-card-footer a { min-height: 2.5rem; }
-.back-to-top.icon-button { width: auto; min-width: 3.25rem; height: 3.25rem; gap: .5rem; padding-inline: 1rem; background: var(--brand); border-color: var(--brand); color: white; border-radius: .85rem; box-shadow: 0 6px 20px rgb(19 49 74 / .28); font-size: calc(.75rem * var(--reading-text-scale, 1)); font-weight: 650; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
+.back-to-top.icon-button { width: auto; min-width: 3.25rem; height: 3.25rem; gap: .5rem; padding-inline: 1rem; background: var(--brand); border-color: var(--brand); color: white; border-radius: .85rem; box-shadow: 0 6px 20px rgb(19 49 74 / .28); font-size: calc(.75rem * var(--reading-text-scale, 1)); font-weight: 650; transition: transform var(--decorative-duration, .2s) ease, box-shadow var(--decorative-duration, .2s) ease, background var(--decorative-duration, .2s) ease; }
 .back-to-top.icon-button:hover { background: #102f49; transform: translateY(var(--decorative-lift, -2px)); box-shadow: 0 8px 24px rgb(19 49 74 / .35); }
 .back-to-top:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .active-source-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .6rem .85rem; margin-top: .9rem; background: #edf6f3; border: 1px solid #c9e2dc; border-radius: .6rem; color: #25615c; font-size: calc(.8rem * var(--reading-text-scale, 1)); overflow-wrap: anywhere; }
@@ -392,6 +392,7 @@ button.article-source:hover { color: var(--brand); border-bottom-color: var(--br
 .confirmation-position { display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; padding: 1rem; }
 .confirmation-panel { width: 100%; max-width: 31rem; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: .9rem; background: white; box-shadow: 0 20px 80px rgb(19 37 56 / .2); }
 .confirmation-panel h2 { color: var(--brand); font-weight: 700; font-size: calc(1.25rem * var(--reading-text-scale, 1)); margin-block: .8rem .5rem; }
+.rss-sync-dialog .confirmation-panel h2 { overflow-wrap: anywhere; }
 .confirmation-panel > p { color: #536578; font-size: calc(.85rem * var(--reading-text-scale, 1)); line-height: 1.8; }
 .confirmation-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .7rem; color: #a3343e; background: #fff0f1; }
 .confirmation-icon svg { width: 1.4rem; height: 1.4rem; }
@@ -565,3 +566,7 @@ button.article-source:hover { color: var(--brand); border-bottom-color: var(--br
 :root[data-enhanced-visual-cues="true"] :is(.category-dot, .filter-selection-dot) { display: none; }
 :root[data-enhanced-visual-cues="true"] .nav-link > .selection-check { margin-left: auto; }
 :root[data-enhanced-visual-cues="true"] :is(.category-option[aria-pressed="true"], .source-chip[aria-pressed="true"], .nav-link.is-selected) { box-shadow: inset 0 0 0 2px currentColor; }
+
+/* Keep the return control blue at night, including with enhanced contrast. */
+:root[data-theme="dark"] .articles-section .back-to-top.icon-button { background: var(--surface); border-color: var(--accent); color: var(--foreground); }
+:root[data-theme="dark"] .articles-section .back-to-top.icon-button:hover { background: var(--shell-hover); }
