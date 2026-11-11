@@ -12,7 +12,7 @@ export default function Sources() {
   const { selectSource, clearSource } = useCategory();
   const { isAdmin } = useAuth();
   return (
-    <section className="secondary-page" aria-labelledby="sources-title">
+    <section className="secondary-page sources-page" aria-labelledby="sources-title">
       <div className="secondary-heading">
         <div><p className="page-eyebrow">Vos repères de lecture</p><h1 id="sources-title">Sources RSS</h1><p>Un fil par source, regroupé dans vos quatre catégories. Choisissez une source pour retrouver ses articles.</p></div>
         <div className="page-actions"><Link href="/" onClick={clearSource} className="secondary-button">Retour au fil</Link>{isAdmin && <Link href="/ajoutFlux" className="secondary-button primary"><PlusIcon aria-hidden="true" />Ajouter une source</Link>}</div>

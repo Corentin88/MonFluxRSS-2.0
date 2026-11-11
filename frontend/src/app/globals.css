@@ -422,6 +422,24 @@ button.article-source:hover { color: var(--brand); border-bottom-color: var(--br
 .documentation-item a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; margin-top: .5rem; font-size: .8rem; font-weight: 600; color: var(--brand); }
 .documentation-item a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .documentation-item a svg { width: 1rem; height: 1rem; }
+
+/* Remaining secondary views; keep feed cards and form pages unchanged. */
+:root[data-theme="dark"] :is(.installation-page, .sources-page, .rss-sync-dialog) {
+  & :is(.secondary-panel, .source-group, .secondary-state, .confirmation-panel) { background: var(--surface); border-color: var(--line); }
+  & :is(.page-eyebrow, .documentation-item > div > svg, .secondary-state > svg) { color: var(--accent); }
+  & :is(.documentation-notice, .document-number, .source-group-heading > span, .source-row-icon) { background: var(--feed-media); border-color: var(--line); color: var(--accent); }
+  & .source-row > svg { color: var(--muted); }
+  & :is(.source-row:hover, .source-row:focus-visible) { background: var(--feed-hover); box-shadow: inset 0 0 0 1px var(--accent); }
+  & .documentation-item a:hover { color: var(--accent); }
+  & .selected-source { background: var(--feed-media); border-color: var(--line); }
+  & .confirmation-panel > p { color: var(--foreground); }
+  & :is(.form-feedback.error, .secondary-state.error) { background: var(--feed-error-background); border-color: var(--feed-error-text); color: var(--feed-error-text); }
+  & .secondary-button { background: var(--surface); border-color: var(--shell-control-border); }
+  & .secondary-button:hover:not(:disabled) { background: var(--feed-hover); border-color: var(--accent); box-shadow: 0 0 0 2px rgb(120 212 205 / .12); }
+  & .secondary-button.primary { background: var(--accent); border-color: var(--accent); color: var(--background); }
+  & .secondary-button.primary:hover:not(:disabled) { background: var(--brand); border-color: var(--brand); }
+}
+
 @media (min-width: 768px) { .sources-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1200px) { .form-layout { grid-template-columns: minmax(0, 1fr) 16rem; } }
 @media (max-width: 520px) {

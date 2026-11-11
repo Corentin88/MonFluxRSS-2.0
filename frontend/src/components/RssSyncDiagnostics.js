@@ -20,7 +20,7 @@ export default function RssSyncDiagnostics({ open, onClose }) {
     return () => controller.abort();
   }, [open]);
 
-  return <Dialog open={open} onClose={onClose} className="confirmation-dialog">
+  return <Dialog open={open} onClose={onClose} className="confirmation-dialog rss-sync-dialog">
     <DialogBackdrop className="confirmation-backdrop" />
     <div className="confirmation-position"><DialogPanel className="confirmation-panel">
       <DialogTitle>Synchronisations RSS</DialogTitle>
