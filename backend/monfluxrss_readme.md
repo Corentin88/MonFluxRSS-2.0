@@ -1,311 +1,66 @@
-# MonFluxRSS - Backend Symfony
-
-Ce projet Symfony permet de récupérer automatiquement des articles depuis des flux RSS, de les stocker en base de données, et de les exposer via une API REST sécurisée avec authentification JWT.
-
-## 🚀 Fonctionnalités
-
-- Import automatique des flux RSS (via commande CLI)
-- Lecture des flux via FeedIo
-- Stockage en base de données relationnelle avec Doctrine
-- API RESTful avec API Platform
-- Authentification JWT (LexikJWTAuthenticationBundle)
-- Lecture seule publique, écriture réservée aux admins
-- Recherche personnalisée sur plusieurs champs
-
-ℹ️ À propos de FeedIo
-
-Le bundle FeedIo est utilisé pour parser les flux RSS/Atom, en récupérant les métadonnées (titre, description, date de publication, lien, etc.).
-Dans ce projet, FeedIo est utilisé dans la commande app:import-rss pour lire les flux depuis chaque FeedSource, puis créer ou mettre à jour les Article associés.
-Lien : https://github.com/alexdebril/feed-io
-
-## 🏗️ Structure du projet
-
-```
-backend/
-├── bin/                    # Exécutables du projet
-│   └── console             # Console Symfony
-├── config/ 
-│   ├── jwt               # Configuration JWT
-│   ├── packages/          # Configuration des bundles
-│   ├── routes/            # Définition des routes
-│   └── services.yaml      # Configuration des services
-├── migrations/            # Fichiers de migration de la base de données
-├── public/                # Point d'entrée public
-│   └── index.php
-├── src/                   # Code source de l'application
-│   ├── ApiResource/       # Ressources API Platform
-│   ├── Command/           # Commandes console
-│   │   ├── CreateAdminCommand.php  # Commande de création d'un admin
-│   │   └── ImportRssCommand.php  # Commande d'import RSS
-│   ├── Controller/        # Contrôleurs
-│   │   ├── ArticleController.php # Gestion des articles
-│   │   └── SecurityController.php # Gestion de l'authentification
-│   ├── DataFixtures/      # Données de test
-│   ├── Entity/            # Entités Doctrine
-│   │   ├── Article.php    # Article (titre, description, lien, etc.)
-│   │   ├── FeedSource.php # Source de flux RSS
-│   │   └── User.php       # Utilisateurs et rôles
-│   ├── Repository/        # Repository Doctrine
-│   └── Service/ 
-│      ├── Filter/           # Filtres
-│      │    └── OrSearchFilter.php # Filtre de recherche multi-champs
-│      └─ArticleFetcherService.php # Service de récupération d'articles
-├── templates/             # Templates Twig (si nécessaire)
-└── tests/                 # Tests unitaires et fonctionnels
-```
-
-### Description des dossiers clés :
-
-- **src/Entity** : Contient les entités Doctrine qui représentent la structure de la base de données
-  - `Article.php` : Stocke les informations des articles (titre, description, lien, date, etc.)
-  - `FeedSource.php` : Définit les sources de flux RSS (nom, URL, type)
-  - `User.php` : Gère les utilisateurs et l'authentification
+# MonFluxRSS 2.0 — Backend et administration
 
-- **src/Service** : Contient la logique métier
-  - `ArticleFetcherService.php` : Service pour récupérer et stocker les articles depuis les flux RSS
+Le backend Symfony utilise API Platform, Doctrine, FeedIo et LexikJWT pour collecter les flux RSS/Atom et exposer les articles. Le frontend Next.js consomme cette API.
 
-- **src/Command** : Commandes console personnalisées
-  - `ImportRssCommand.php` : Commande pour importer les articles depuis les flux configurés
+## Installation
 
-- **config/packages** : Configuration des bundles Symfony
-  - `api_platform.yaml` : Configuration d'API Platform
-  - `doctrine.yaml` : Configuration de Doctrine
-  - `lexik_jwt_authentication.yaml` : Configuration de l'authentification JWT
-
-- **migrations/** : Contient les fichiers de migration pour les mises à jour de la base de données
+Suivre la [procédure Docker du README principal](../README.md#installation-locale-avec-docker), qui couvre les deux services, la connexion MariaDB, les clés JWT, les migrations et la création de l'administrateur.
 
-## 🛠️ Technologies
+L'image backend utilise PHP 8.3/Apache et installe les dépendances depuis composer.lock. MariaDB est externe au Compose principal : aucun serveur SQL, base ou utilisateur SQL n'est créé automatiquement. Les anciens Compose du dossier backend/ ne font pas partie de cette procédure.
 
-- **Symfony 7**
-- **Doctrine ORM**
-- **MySQL**
-- **FeedIo** (lecture des flux RSS)
-- **API Platform**
-- **LexikJWTAuthenticationBundle** (authentification)
+Pour un environnement PHP hors Docker, backend/.env.example indique les variables attendues, notamment DATABASE_URL, APP_SECRET, les chemins des clés JWT et CORS_ALLOW_ORIGIN. Adapter les chemins et l'adresse de MariaDB à cet environnement ; les valeurs Docker ne sont pas directement interchangeables.
 
-## 📦 Installation
-
-### Prérequis
+## Administration
 
-- PHP 8.2+
-- Composer
-- MySQL 8.0+
-- Symfony CLI
-
-### Étapes
+Toutes les commandes suivantes s'exécutent depuis la racine du dépôt, sur l'installation V2 configurée.
 
-1. **Cloner le projet :**
+Créer le premier compte administrateur après initialisation du schéma :
 
-```bash
-git clone https://github.com/Corentin88/MonFluxRSS.git
-cd MonFluxRSS/backend
-```
+~~~powershell
+docker compose -f compose.yaml exec backend php bin/console app:create-admin
+~~~
 
-2. **Installer les dépendances :**
+La commande demande un courriel et un mot de passe, puis attribue le rôle ROLE_ADMIN. Se connecter ensuite sur <http://localhost:18300/login> pour ajouter ou supprimer des sources, lancer une mise à jour et consulter le diagnostic.
 
-```bash
-composer install
-```
+Les migrations sont fournies dans backend/migrations/. Sur une installation existante, sauvegarder la base et vérifier la cible avant de les appliquer :
 
-3. **Configurer l'environnement :**
+~~~powershell
+docker compose -f compose.yaml exec backend php bin/console doctrine:migrations:migrate --no-interaction
+~~~
 
-```bash
-cp .env .env.local
-```
+Il n'est pas nécessaire de générer une nouvelle migration pour installer le projet. Le chargement de fixtures ne fait pas partie de l'installation et peut supprimer des données existantes.
 
-Modifier `.env.local` :
+## Collecte RSS
 
-```env
-DATABASE_URL="mysql://db_user:db_password@127.0.0.1:3306/db_name?serverVersion=8.0"
-```
+Les sources sont enregistrées en base. La collecte récupère leurs articles, évite les doublons et supprime les articles de plus de sept jours. Les résultats de synchronisation permettent d'identifier les sources en échec.
 
-4. **Créer la base :**
+Deux points d'entrée existent :
 
-```bash
-php bin/console doctrine:database:create
-```
+- CLI : commande `app:import-rss`, implémentée dans src/Command/ImportRssCommand.php.
+- Interface administrateur : appel authentifié à `POST /api/update-articles`, utilisant src/Service/ArticleFetcherService.php.
 
-5. **Exécuter les migrations :**
+Pour lancer la commande CLI :
 
-```bash
-php bin/console make:migration
-```
+~~~powershell
+docker compose -f compose.yaml exec backend php bin/console app:import-rss
+~~~
 
-```bash
-php bin/console doctrine:migrations:migrate
-```
+Cet import modifie les données, notamment par le nettoyage des articles anciens. Aucun planificateur ni service n8n n'est déclaré dans le Compose principal ; la périodicité doit être configurée séparément si elle est souhaitée.
 
-6. **Charger des flux de test (optionnel) :**
+## API et accès
 
-```bash
-php bin/console doctrine:fixtures:load
-```
+Documentation locale : <http://localhost:18800/api/docs> (adapter le port si nécessaire).
 
-7. **Générer la clé JWT :**
+| Endpoint | Usage | Accès |
+| --- | --- | --- |
+| GET /api/articles | Articles et filtres | Public |
+| GET /api/feed_sources | Sources RSS | Public |
+| GET /api/rss-sync | État public de la dernière synchronisation | Public |
+| POST /api/login | Connexion par courriel et mot de passe | Public |
+| POST /api/update-articles | Déclencher la collecte | Administrateur |
+| GET /api/admin/rss-sync | Diagnostic de synchronisation | Administrateur |
+| Écriture sur /api/feed_sources | Gestion des sources | Administrateur |
 
-```bash
-composer require lexik/jwt-authentication-bundle
-php bin/console lexik:jwt:generate-keypair
-```
+La connexion JSON attend les champs email et password et renvoie un JWT. Les requêtes protégées utilisent l'en-tête `Authorization: Bearer <token>`. Les règles d'accès sont définies dans config/packages/security.yaml et les ressources API.
 
-8. **Démarrer le serveur :**
-
-```bash
-symfony serve
-```
-
-## 🚀 Utilisation
-
-### Importer les articles RSS :
-
-**Via la commande CLI :**
-```bash
-php bin/console app:import-rss
-```
-
-**Via une requête HTTP sécurisée (JWT) :**
-```bash
-POST /api/update-articles  ### Cette route permet de déclencher l’import d’articles directement depuis une requête HTTP sécurisée (JWT)
-Authorization: Bearer {votre_token}   
-Content-Type: application/json
-```
-
-### Authentification JWT
-
-Envoyer une requête :
-
-```bash
-POST /api/login
-Content-Type: application/json
-```
-
-```json
-{
-  "email": "votre_email@example.com",
-  "password": "votre_mot_de_passe"
-}
-```
-
-Token reçu :
-
-```
-Authorization: Bearer votre_token
-```
-
-## 📃 Structure des données
-
-### FeedSource
-
-- id (int)
-- name (string)
-- url (string)
-- type (string)
-- createdAt (datetime)
-- articles (relation vers Article[])
-
-### Article
-
-- id (int)
-- title (string)
-- description (text)
-- link (string)
-- guid (string)
-- publishedAt (datetime)
-- feedSource (relation vers FeedSource)
-
-### User
-
-- id (int)
-- email (string)
-- password (hash)
-- roles (json)
-
-## 🔧 Commandes disponibles
-
-- `app:import-rss` : importe les flux depuis les sources **Utilisé principalement pour un import manuel ou au démarrage.**
-- `app:create-admin` : crée un utilisateur admin
-
-## 🌐 API Platform
-
-L'API est documentée via Swagger :
-
-> [http://localhost:8000/api/docs](http://localhost:8000/api/docs)
-
-### Routes principales
-
-#### FeedSources
-
-- `GET /api/feed_sources`
-- `POST /api/feed_sources`
-- `GET /api/feed_sources/{id}`
-- `PUT /api/feed_sources/{id}`
-- `DELETE /api/feed_sources/{id}`
-
-#### Articles
-
-- `GET /api/articles`
-- `POST /api/articles`
-- `GET /api/articles/{id}`
-- `PUT /api/articles/{id}`
-- `DELETE /api/articles/{id}`
-
-### Filtres disponibles
-
-- `?page=1`
-- `?order[publishedAt]=desc`
-- `?title=value` (exact)
-- `?description=value` (exact)
-- `?feedSource.type=veille techno`
-
-> ✅ Recherche multi-champs disponible via un filtre personnalisé `OrSearchFilter` (sur `title` et `description`)
-
-## 🔐 Sécurité
-
-### Accès Public :
-
-- `GET /api/articles`
-- `GET /api/feed_sources`
-
-### Accès Protégé (JWT + ROLE\_ADMIN) :
-
-- `POST`, `PUT`, `DELETE` sur tous les endpoints API
-
-## 📁 Fichiers de configuration importants
-
-### `config/packages/security.yaml`
-
-- Authentification JSON Login + JWT
-- Routes publiques en lecture
-- Accès écriture réservé aux admins
-
-### `config/packages/api_platform.yaml`
-
-- Formats supportés : JSON-LD, JSON
-- Swagger activé
-- JWT comme clé API
-
-## 🔗 Exemple de POST :
-
-```http
-POST /api/feed_sources
-Content-Type: application/ld+json
-
-{
-  "name": "Le Monde",
-  "url": "https://www.lemonde.fr/rss/une.xml",
-  "type": "veille techno"
-}
-```
-
-> Le champ `createdAt` est géré automatiquement. Les articles sont associés automatiquement à chaque import via `app:import-rss`.
-
-## ✅ Remarques
-
-- La suppression automatique des articles de plus de 7 jours est maintenant implémentée dans le service [ArticleFetcherService](cci:2://file:///d:/wamp64/www/MonFluxRSS/backend/src/Service/ArticleFetcherService.php:20:0-222:1)
-- La recherche avancée est disponible via le paramètre `?q=` sur les endpoints d'API
-- Le projet est prêt à être intégré avec un frontend React/Next.js
-- Un filtre personnalisé [OrSearchFilter](cci:2://file:///d:/wamp64/www/MonFluxRSS/backend/src/Service/Filters/OrSearchFilter.php:15:0-78:1) permet de rechercher sur plusieurs champs (titre et description)
-
----
-
-Tu peux maintenant consulter `README.md` du dossier frontend pour la suite ou revenir ici une fois le déploiement envisagé.
+Les clés JWT sont propres à la V2, ignorées par Git et montées en lecture seule dans le service backend. Ne pas publier les secrets ou réutiliser ceux de la V1. La configuration fournie est locale et ne constitue pas un déploiement de production.

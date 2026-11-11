@@ -1,118 +1,60 @@
-# MonFluxRSS - Frontend Next.js
+# MonFluxRSS 2.0 — Frontend
 
-Ce projet Next.js constitue le frontend de MonFluxRSS, une application qui consomme une API Symfony sécurisée exposant des articles issus de flux RSS.
+Interface Next.js App Router et React, avec Tailwind CSS et Headless UI. Pour installer l'application complète avec son API et MariaDB, suivre le [README principal](../README.md).
 
-## 🚀 Fonctionnalités
+## Fonctionnement
 
-- **Gestion des articles** :
-  - Affichage des articles avec pagination
-  - Mise en avant des vidéos YouTube intégrées
-  - Affichage des métadonnées (date, source, etc.)
+Les visiteurs consultent les articles, recherchent et filtrent par catégorie ou source, parcourent les pages de résultats et ouvrent les articles originaux. Les cartes présentent les images disponibles et les vidéos YouTube reconnues.
 
-- **Gestion des flux RSS** :
-  - Ajout de nouveaux flux RSS
-  - Suppression des flux existants
-  - Filtrage par catégorie (veille techno, jeux vidéo, cuisine, science et spatial)
+Les pages publiques sont `/`, `/sources`, `/installation` et `/login`. Après connexion administrateur, la navigation donne accès à l'ajout (`/ajoutFlux`), à la suppression (`/deleteFlux`), à la mise à jour RSS et au diagnostic de synchronisation.
 
-- **Recherche** :
-  - Recherche en temps réel dans les titres et descriptions
-  - Débogage intégré pour une meilleure expérience utilisateur
+Le thème système est utilisé tant qu'aucun choix clair/sombre n'est enregistré. Le panneau d'accessibilité propose taille du texte (90 à 120 %), espacement, contraste, réduction des animations, confort de lecture et repères visuels renforcés. Les choix sont mémorisés dans le navigateur et réinitialisables. La préférence système de réduction des animations reste respectée.
 
-- **Authentification** :
-  - Connexion sécurisée avec JWT
-  - Déconnexion automatique à l'expiration du token
-  - Protection des routes sensibles
+## Développement hors Docker
 
-- **Interface utilisateur** :
-  - Design responsive avec Tailwind CSS
-  - Navigation intuitive
-  - Retour visuel lors des interactions
-  - Bouton de retour en haut de page
+Prérequis : Node.js 22, npm et API Symfony V2 disponible. Depuis la racine du dépôt :
 
-## 🛠️ Technologies
+~~~powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env.local
+~~~
 
-- **Next.js 14** avec App Router
-- **React 18+** avec Hooks personnalisés
-- **Tailwind CSS** pour le styling
-- **Context API** pour la gestion d'état globale
-- **Fetch API** pour les appels réseau
-- **JWT** pour l'authentification
-- **HTML5** et **CSS3** natifs
+Configurer .env.local :
 
-## 📦 Structure du projet
+~~~dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:18800
+~~~
 
-```
-src/
-├── app/                 # Pages et routes
-│   ├── login/           # Page de connexion
-│   ├── ajoutFlux/       # Page d'ajout de flux
-│   └── sources/         # Gestion des sources
-│
-├── components/          # Composants réutilisables
-│   ├── ArticlesFlux/    # Affichage des articles
-│   ├── DataUsers/       # Gestion des utilisateurs
-│   ├── ListesFlux/      # Liste des flux disponibles
-│   ├── SearchBar/       # Barre de recherche
-│   └── SelecteurFlux/   # Sélecteur de catégorie
-│
-├── context/             # Contexte React
-│   └── AuthContext.js   # Gestion de l'authentification
-│
-└── services/            # Logique métier
-    └── api.js           # Configuration des appels API
-```
+Il s'agit de l'URL accessible depuis le navigateur, sans suffixe /api. Le nom Docker `backend` ne convient pas. `NEXT_PUBLIC_API_URL` n'est pas la variable utilisée par l'application.
 
-## 🔒 Sécurité
+~~~powershell
+npm run dev -- --port 18300
+~~~
 
-- Stockage sécurisé du token JWT dans le localStorage
-- Protection des routes sensibles
-- Gestion automatique de la déconnexion à l'expiration du token
-- Validation côté client et serveur
+Ouvrir <http://localhost:18300>. Ce port correspond au CORS prévu par défaut par le Compose principal. Si le frontend Docker occupe déjà ce port, arrêter uniquement ce service avant de lancer le serveur local, ou adapter les ports et le CORS de manière cohérente.
 
-## 🚀 Démarrage rapide
+Avec l'installation Docker complète, aucune copie manuelle de .env.local n'est nécessaire : Compose fournit NEXT_PUBLIC_API_BASE_URL. Le code est copié dans l'image ; reconstruire le frontend après modification des sources locales.
 
-### Prérequis
+## Vérifications
 
-- Node.js 18+
-- npm, yarn ou pnpm
-- Accès à l'API backend Symfony
+Depuis frontend/ :
 
-### Installation
+~~~powershell
+npm test
+npm run lint
+npm run build
+~~~
 
-1. Cloner le dépôt
-2. Installer les dépendances :
-   ```bash
-   npm install
-   # ou
-   yarn
-   # ou
-   pnpm install
-   ```
+`npm run start` sert le résultat d'un build ; `npm run dev` fournit le serveur de développement. Les tests automatisés ne remplacent pas un audit manuel d'accessibilité.
 
-3. Configurer les variables d'environnement :
-   Créer un fichier `.env.local` à la racine du projet avec :
-   ```
-   NEXT_PUBLIC_API_URL=http://localhost:8000
-   ```
+## Organisation et authentification
 
-4. Démarrer le serveur de développement :
-   ```bash
-   npm run dev
-   # ou
-   yarn dev
-   # ou
-   pnpm dev
-   ```
+- src/app/ : pages et layout.
+- src/components/ : navigation, cartes, formulaires et dialogues.
+- src/context/ : authentification, catégories, thème et accessibilité.
+- src/lib/ : préférences, traitement des contenus RSS et utilitaires testés.
+- src/services/api.js : client API avec gestion du JWT.
+- tests/ : tests exécutés avec le runner natif Node.js.
 
-5. Ouvrir [http://localhost:3000](http://localhost:3000) dans votre navigateur
-
-## 📝 Notes de développement
-
-- Le projet utilise le système de routage de Next.js 14 (App Router)
-- Les appels API sont centralisés dans le dossier `services`
-- L'authentification est gérée via un contexte React
-- Le design est entièrement personnalisé avec Tailwind CSS
-
-## � Licence
-
-Ce projet est sous licence MIT.
+Le JWT administrateur est conservé dans localStorage : ce stockage est accessible au JavaScript du site et ne constitue pas un coffre sécurisé. Les autorisations sont contrôlées par le backend ; masquer une commande dans l'interface ne suffit pas à la protéger. Les préférences de lecture restent indépendantes du compte administrateur.
