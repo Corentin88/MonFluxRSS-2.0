@@ -30,7 +30,9 @@ export function applyReadingPreferences(root, preferences) {
   else root.style.setProperty("--reading-text-scale", String(size / 100));
   if (preferences.textSpacing === true) root.dataset.textSpacing = "true";
   else delete root.dataset.textSpacing;
-  if (size !== 100 || preferences.textSpacing === true) root.dataset.readingLayout = "true";
+  if (preferences.readingComfort === true) root.dataset.readingComfort = "true";
+  else delete root.dataset.readingComfort;
+  if (size !== 100 || preferences.textSpacing === true || preferences.readingComfort === true) root.dataset.readingLayout = "true";
   else delete root.dataset.readingLayout;
 }
 

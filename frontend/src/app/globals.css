@@ -129,7 +129,7 @@ button:disabled { cursor: wait; opacity: .6; }
 .accessibility-future { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; margin-top: .5rem; padding-top: .75rem; border-top: 1px solid var(--line); font-size: calc(.8rem * var(--reading-text-scale, 1)); }
 .accessibility-future > span:last-of-type { color: var(--muted); }
 .accessibility-future p { flex-basis: 100%; color: var(--muted); font-size: calc(.75rem * var(--reading-text-scale, 1)); }
-.accessibility-motion-help { color: var(--muted); font-size: calc(.75rem * var(--reading-text-scale, 1)); }
+.accessibility-motion-help, .accessibility-comfort-help { color: var(--muted); font-size: calc(.75rem * var(--reading-text-scale, 1)); }
 .accessibility-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
 .accessibility-actions button { flex: 1 1 auto; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--shell-control-border, #cbd5df); border-radius: .5rem; color: var(--brand); font-size: calc(.8rem * var(--reading-text-scale, 1)); }
 .accessibility-actions button:hover, .accessibility-panel .icon-button:hover { background: var(--feed-hover, #f1f5f8); }
@@ -476,8 +476,17 @@ button.article-source:hover { color: var(--brand); border-bottom-color: var(--br
 :root[data-text-spacing="true"] body :where(p, h1, h2, h3, h4, h5, h6, a, button, input, select, textarea, label, legend, summary, dt, dd, li, span, strong, time) {
   letter-spacing: .06em;
   word-spacing: .12em;
+}
+:root:is([data-text-spacing="true"], [data-reading-comfort="true"]) body,
+:root:is([data-text-spacing="true"], [data-reading-comfort="true"]) body :where(p, h1, h2, h3, h4, h5, h6, a, button, input, select, textarea, label, legend, summary, dt, dd, li, span, strong, time) {
   line-height: 1.85;
 }
+:root[data-reading-comfort="true"] body { font-family: Verdana, Arial, sans-serif; }
+:root[data-reading-comfort="true"] .brand { min-width: 0; }
+:root[data-reading-comfort="true"] .brand > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+:root[data-reading-comfort="true"] :where(.article-excerpt, .documentation-item p, .secondary-heading p, .form-aside p, .confirmation-panel > p, .secondary-state p, .panel-intro, .login-intro > p:last-child) { max-inline-size: 65ch; text-align: start; }
+:root[data-reading-comfort="true"] :where(.app-main, .confirmation-panel, .accessibility-panel) p + p { margin-block-start: .75em; }
+:root[data-reading-comfort="true"] .article-card-body { row-gap: .85rem; }
 :root[data-reading-layout="true"] :is(.article-title-text, .article-excerpt) { display: block; -webkit-line-clamp: unset; overflow: visible; }
 :root[data-reading-layout="true"] .article-source { max-width: 100%; white-space: normal; overflow: visible; }
 :root[data-reading-layout="true"] .accessibility-select { flex-wrap: wrap; }

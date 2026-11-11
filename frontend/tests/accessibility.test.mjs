@@ -101,18 +101,21 @@ function rootFixture() {
   };
 }
 
-test("reading size and spacing apply independently, leaving theme, rem sizing and scroll locking untouched", () => {
+test("reading size, spacing and comfort combine without altering theme, rem sizing or scroll locking", () => {
   const root = rootFixture();
   for (const size of [90, 100, 110, 120]) {
     for (const textSpacing of [false, true]) {
-      applyReadingPreferences(root, { ...defaults, textSize: size, textSpacing });
-      assert.equal(root.styles.get("--reading-text-scale"), size === 100 ? undefined : String(size / 100));
-      assert.equal(root.dataset.textSpacing, textSpacing ? "true" : undefined);
-      assert.equal(root.dataset.readingLayout, size !== 100 || textSpacing ? "true" : undefined);
-      assert.equal(root.dataset.theme, "dark");
-      assert.equal(root.styles.get("overflow"), "hidden");
-      assert.equal(root.styles.has("font-size"), false);
-      assert.equal(root.styles.has("zoom"), false);
+      for (const readingComfort of [false, true]) {
+        applyReadingPreferences(root, { ...defaults, textSize: size, textSpacing, readingComfort });
+        assert.equal(root.styles.get("--reading-text-scale"), size === 100 ? undefined : String(size / 100));
+        assert.equal(root.dataset.textSpacing, textSpacing ? "true" : undefined);
+        assert.equal(root.dataset.readingComfort, readingComfort ? "true" : undefined);
+        assert.equal(root.dataset.readingLayout, size !== 100 || textSpacing || readingComfort ? "true" : undefined);
+        assert.equal(root.dataset.theme, "dark");
+        assert.equal(root.styles.get("overflow"), "hidden");
+        assert.equal(root.styles.has("font-size"), false);
+        assert.equal(root.styles.has("zoom"), false);
+      }
     }
   }
 });
@@ -124,6 +127,7 @@ test("stored reading choices are reapplied after reload and reset removes every 
   const unsubscribe = store.subscribe(() => applyReadingPreferences(root, store.getSnapshot().preferences));
   store.setPreference("textSize", 120);
   store.setPreference("textSpacing", true);
+  store.setPreference("readingComfort", true);
   const reloadedRoot = rootFixture();
   applyReadingPreferences(reloadedRoot, createAccessibilityStore(browser).getSnapshot().preferences);
   assert.deepEqual(reloadedRoot.dataset, root.dataset);
@@ -136,9 +140,28 @@ test("stored reading choices are reapplied after reload and reset removes every 
 
 test("invalid sizes and non-reading preferences cannot apply reading overrides", () => {
   const root = rootFixture();
-  applyReadingPreferences(root, { ...defaults, textSize: "120;zoom:2", textSpacing: "true", highContrast: true, reducedMotion: "reduce", readingComfort: true });
+  applyReadingPreferences(root, { ...defaults, textSize: "120;zoom:2", textSpacing: "true", highContrast: true, reducedMotion: "reduce", readingComfort: "true" });
   assert.deepEqual(root.dataset, { theme: "dark" });
   assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+});
+
+test("reading comfort works without storage and deactivates without changing size or spacing", () => {
+  const store = createAccessibilityStore(fixture({ blocked: true }).browser);
+  const root = rootFixture();
+  const unsubscribe = store.subscribe(() => applyReadingPreferences(root, store.getSnapshot().preferences));
+  store.setPreference("textSize", 120);
+  store.setPreference("textSpacing", true);
+  store.setPreference("readingComfort", true);
+  assert.equal(root.dataset.readingComfort, "true");
+  assert.equal(store.getSnapshot().storageAvailable, false);
+  store.setPreference("readingComfort", false);
+  assert.equal(root.dataset.readingComfort, undefined);
+  assert.equal(root.dataset.textSpacing, "true");
+  assert.equal(root.dataset.readingLayout, "true");
+  assert.equal(root.styles.get("--reading-text-scale"), "1.2");
+  store.resetPreferences();
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  unsubscribe();
 });
 
 test("legacy link-underlining data is discarded without losing other saved choices", () => {
