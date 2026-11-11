@@ -386,6 +386,30 @@ button.article-source:hover { color: var(--brand); border-bottom-color: var(--br
 .login-panel .panel-intro { margin-bottom: 1.4rem; }
 .login-return { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 1.25rem; }
 .login-return a { color: var(--brand); text-decoration: underline; text-underline-offset: .2em; }
+
+/* Form pages only; the deletion dialog is portalled outside its page. */
+:root[data-theme="dark"] :is(.login-page, .form-page, .source-delete-dialog) {
+  --form-danger-hover: #532c3b;
+
+  & :is(.secondary-panel, .secondary-state, .confirmation-panel) { background: var(--surface); border-color: var(--line); }
+  & :is(.page-eyebrow, .panel-heading > svg, .aside-kicker, .secondary-state > svg) { color: var(--accent); }
+  & :is(.form-aside, .login-mark, .selected-source) { background: var(--feed-media); border-color: var(--line); }
+  & :is(.form-aside p, .confirmation-panel > p) { color: var(--foreground); }
+  & .form-aside.danger-note { background: var(--feed-error-background); border-color: var(--feed-error-text); }
+  & .form-field :is(input, select) { background: var(--feed-media); border-color: var(--shell-control-border); }
+  & .form-field input::placeholder { color: var(--muted); opacity: 1; }
+  & .form-field :is(input, select):disabled { background: var(--shell-hover); }
+  & .form-field :is(input, select):focus-visible { background: var(--surface); border-color: var(--accent); outline-color: var(--accent); }
+  & .secondary-button { background: var(--surface); border-color: var(--shell-control-border); }
+  & .secondary-button:hover:not(:disabled) { background: var(--feed-hover); border-color: var(--accent); box-shadow: 0 0 0 2px rgb(120 212 205 / .12); }
+  & .secondary-button.primary { background: var(--accent); border-color: var(--accent); color: var(--background); }
+  & .secondary-button.primary:hover:not(:disabled) { background: var(--brand); border-color: var(--brand); }
+  & .secondary-button.danger { background: var(--feed-error-background); border-color: var(--feed-error-text); color: var(--feed-error-text); }
+  & .secondary-button.danger:hover:not(:disabled) { background: var(--form-danger-hover); border-color: var(--feed-error-text); }
+  & :is(.form-feedback.error, .secondary-state.error, .confirmation-icon) { background: var(--feed-error-background); border-color: var(--feed-error-text); color: var(--feed-error-text); }
+  & .form-feedback.success { background: var(--shell-selected); border-color: var(--accent); color: var(--accent); }
+}
+
 .documentation-notice { display: flex; align-items: flex-start; gap: .8rem; padding: 1.1rem; margin-bottom: 1.5rem; background: #edf4f8; border: 1px solid #d7e6ef; border-radius: .7rem; color: #477386; font-size: .85rem; }
 .documentation-notice > svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; margin-top: .15rem; }
 .documentation-list { display: grid; gap: 1rem; padding: 0; list-style: none; }
