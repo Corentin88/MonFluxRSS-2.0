@@ -7,7 +7,7 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import {
   RssIcon, Squares2X2Icon, BookOpenIcon, PlusCircleIcon, TrashIcon,
   Bars3Icon, XMarkIcon, ArrowPathIcon, ArrowRightOnRectangleIcon,
-  ArrowLeftOnRectangleIcon, ChevronRightIcon, MoonIcon, SunIcon,
+  ArrowLeftOnRectangleIcon, ChevronRightIcon, CheckIcon, MoonIcon, SunIcon,
   CpuChipIcon, PuzzlePieceIcon, CakeIcon, RocketLaunchIcon, ArrowUpRightIcon,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "@/context/AuthContext";
@@ -57,7 +57,7 @@ function Navigation({ pathname, isAdmin, onNavigate, onDiagnostics }) {
             const active = pathname === "/" && selectedType === value;
             return (
               <Link key={value} href="/" aria-current={active ? "true" : undefined} className={`nav-link category-link ${active ? "is-selected" : ""}`} onClick={() => { setSelectedType(value); onNavigate?.(); }}>
-                <Icon aria-hidden="true" /><span>{label}</span>{active && <span className="category-dot" aria-hidden="true" />}
+                <Icon aria-hidden="true" /><span>{label}</span>{active && <><span className="category-dot" aria-hidden="true" /><CheckIcon className="selection-check" aria-hidden="true" /></>}
               </Link>
             );
           })}

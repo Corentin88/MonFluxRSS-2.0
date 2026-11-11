@@ -3,6 +3,7 @@ export const DEFAULT_ACCESSIBILITY_PREFERENCES = Object.freeze({
   textSize: 100,
   textSpacing: false,
   highContrast: false,
+  enhancedVisualCues: false,
   reducedMotion: "system",
   readingComfort: false,
   colorVision: "default",
@@ -44,6 +45,11 @@ export function applyContrastPreference(root, preferences) {
 export function applyMotionPreference(root, preferences) {
   if (preferences.reducedMotion === "reduce") root.dataset.reducedMotion = "true";
   else delete root.dataset.reducedMotion;
+}
+
+export function applyVisualCuesPreference(root, preferences) {
+  if (preferences.enhancedVisualCues === true) root.dataset.enhancedVisualCues = "true";
+  else delete root.dataset.enhancedVisualCues;
 }
 
 export function createAccessibilityStore(browser) {

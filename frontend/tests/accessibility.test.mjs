@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyContrastPreference, applyMotionPreference, applyReadingPreferences, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
+import { ACCESSIBILITY_STORAGE_KEY, DEFAULT_ACCESSIBILITY_PREFERENCES as defaults, applyContrastPreference, applyMotionPreference, applyReadingPreferences, applyVisualCuesPreference, createAccessibilityStore, parseAccessibilityPreferences } from "../src/lib/accessibility.mjs";
 
 function fixture({ stored, blocked = false, full = false } = {}) {
   const values = new Map([["monfluxrss-theme", "dark"], ["jwt", "test-account"]]);
@@ -230,4 +230,43 @@ test("motion reduction remains usable when storage is blocked, with other prefer
   assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
   assert.equal(store.getSnapshot().storageAvailable, false);
   assert.throws(() => store.setPreference("reducedMotion", "normal"), TypeError);
+});
+
+test("enhanced visual cues default to off for existing saved preferences and reject invalid values", () => {
+  const old = JSON.stringify({ version: 1, preferences: { textSize: 120, highContrast: true } });
+  assert.deepEqual(parseAccessibilityPreferences(old), { ...defaults, textSize: 120, highContrast: true, enhancedVisualCues: false });
+  const store = createAccessibilityStore(fixture().browser);
+  for (const value of ["true", 1, null]) assert.throws(() => store.setPreference("enhancedVisualCues", value), TypeError);
+});
+
+test("enhanced cues apply immediately, survive reload and reset without altering the theme", () => {
+  const { browser, values } = fixture();
+  const store = createAccessibilityStore(browser);
+  const root = rootFixture();
+  const unsubscribe = store.subscribe(() => applyVisualCuesPreference(root, store.getSnapshot().preferences));
+  store.setPreference("enhancedVisualCues", true);
+  assert.equal(root.dataset.enhancedVisualCues, "true");
+  const reloaded = rootFixture();
+  applyVisualCuesPreference(reloaded, createAccessibilityStore(browser).getSnapshot().preferences);
+  assert.deepEqual(reloaded.dataset, root.dataset);
+  store.setPreference("enhancedVisualCues", false);
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  store.setPreference("enhancedVisualCues", true);
+  store.resetPreferences();
+  assert.deepEqual(root.dataset, { theme: "dark" });
+  assert.equal(values.get("monfluxrss-theme"), "dark");
+  assert.equal(values.get("jwt"), "test-account");
+  assert.deepEqual([...root.styles], [["overflow", "hidden"]]);
+  unsubscribe();
+});
+
+test("enhanced cues remain available in memory when storage is blocked", () => {
+  const store = createAccessibilityStore(fixture({ blocked: true }).browser);
+  const root = rootFixture();
+  store.setPreference("enhancedVisualCues", true);
+  applyVisualCuesPreference(root, store.getSnapshot().preferences);
+  assert.equal(root.dataset.enhancedVisualCues, "true");
+  assert.equal(store.getSnapshot().storageAvailable, false);
+  applyVisualCuesPreference(root, defaults);
+  assert.deepEqual(root.dataset, { theme: "dark" });
 });
