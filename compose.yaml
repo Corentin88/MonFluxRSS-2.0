@@ -10,7 +10,7 @@ services:
       JWT_SECRET_KEY: /run/fluxrss-jwt/private.pem
       JWT_PUBLIC_KEY: /run/fluxrss-jwt/public.pem
       JWT_PASSPHRASE: ${JWT_PASSPHRASE:?Renseigner JWT_PASSPHRASE dans .env}
-      CORS_ALLOW_ORIGIN: '^http://localhost:${FRONTEND_PORT:-18300}\z'
+      CORS_ALLOW_ORIGIN: '^http://(localhost|127\.0\.0\.1):${FRONTEND_PORT:-18300}\z'
       MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
       MAILER_DSN: null://null
     ports:
