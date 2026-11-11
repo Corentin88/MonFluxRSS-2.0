@@ -93,6 +93,29 @@ test("blocked storage allows bootstrap, in-memory choices and system tracking", 
   store.destroy();
 });
 
+test("alternating from either system theme persists explicit choices across visits", () => {
+  for (const dark of [false, true]) {
+    const fixture = browserFixture({ dark });
+    const store = createThemeStore(fixture.browser);
+    assert.equal(store.getSnapshot().preference, "system");
+    assert.equal(fixture.stored(), null);
+
+    for (const expected of [dark ? "light" : "dark", dark ? "dark" : "light"]) {
+      const nextTheme = store.getSnapshot().resolvedTheme === "dark" ? "light" : "dark";
+      store.setPreference(nextTheme);
+      assert.deepEqual(store.getSnapshot(), { preference: expected, resolvedTheme: expected });
+      assert.equal(fixture.stored(), expected);
+      fixture.system(expected !== "dark");
+      assert.equal(store.getSnapshot().resolvedTheme, expected);
+
+      const nextVisit = createThemeStore(browserFixture({ stored: fixture.stored(), dark: expected !== "dark" }).browser);
+      assert.deepEqual(nextVisit.getSnapshot(), { preference: expected, resolvedTheme: expected });
+      nextVisit.destroy();
+    }
+    store.destroy();
+  }
+});
+
 test("storage events synchronize tabs and clearing storage restores system", () => {
   const { browser, events } = browserFixture({ dark: true });
   const store = createThemeStore(browser);

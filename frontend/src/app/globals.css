@@ -74,13 +74,16 @@ button:disabled { cursor: wait; opacity: .6; }
 
 .app-header { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 4.75rem; padding: .75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--line); }
 .header-location, .header-actions { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.header-location { flex: 1; }
+.header-actions { flex-shrink: 0; }
 .header-heading { min-width: 0; }
-.header-heading p { font-size: .9rem; font-weight: 650; color: var(--brand); }
-.header-heading > span { display: block; font-size: .68rem; color: var(--muted); }
+.header-heading p { font-size: .9rem; font-weight: 650; color: var(--brand); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-heading > span { display: block; font-size: .68rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-badge { display: none; font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: .2rem .6rem; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: .55rem; color: var(--brand); }
 .icon-button svg, .shell-button svg { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
 .icon-button:hover { background: #f0f4f7; }
+.theme-toggle:hover:not(:disabled) { background: var(--line); }
 .shell-button { display: inline-flex; justify-content: center; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .6rem .85rem; border: 1px solid var(--line); border-radius: .55rem; background: white; color: var(--brand); font-size: .75rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .shell-button:hover { background: #f1f5f8; }
 .shell-button.primary { background: var(--brand); color: white; border-color: var(--brand); }
