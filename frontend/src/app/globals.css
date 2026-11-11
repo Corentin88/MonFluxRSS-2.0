@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
+  color-scheme: light;
   --background: #f7f8fa;
   --foreground: #24364b;
   --surface: #ffffff;
@@ -11,11 +14,25 @@
   --sidebar-width: 16.5rem;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0c1729;
+  --foreground: #e1eaf4;
+  --surface: #14243b;
+  --brand: #a8d8f5;
+  --accent: #78d4cd;
+  --muted: #a5b5c9;
+  --line: #30445e;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
   --color-brand: var(--brand);
   --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
   --font-sans: "Segoe UI", Arial, Helvetica, sans-serif;
   --font-mono: Consolas, "Courier New", monospace;
   --breakpoint-custom: 64rem;
