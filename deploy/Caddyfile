@@ -1,0 +1,17 @@
+{$MONFLUXRSS_HOST} {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	@api path /api /api/* /bundles/apiplatform/*
+	handle @api {
+		reverse_proxy monfluxrss-api:8080
+	}
+
+	handle {
+		reverse_proxy monfluxrss-web:3000
+	}
+}

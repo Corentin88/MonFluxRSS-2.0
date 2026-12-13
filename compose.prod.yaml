@@ -1,0 +1,71 @@
+name: monfluxrss-v2-prod
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  backend:
+    <<: *service
+    image: ${BACKEND_IMAGE:?Renseigner BACKEND_IMAGE}
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${APP_SECRET:?Renseigner APP_SECRET}
+      DATABASE_URL: ${DATABASE_URL:?Renseigner DATABASE_URL}
+      JWT_SECRET_KEY: /run/fluxrss-jwt/private.pem
+      JWT_PUBLIC_KEY: /run/fluxrss-jwt/public.pem
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?Renseigner JWT_PASSPHRASE}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      CORS_ALLOW_ORIGIN: 'a^'
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      MAILER_DSN: null://null
+    volumes:
+      - type: bind
+        source: ${JWT_KEYS_DIR:?Renseigner JWT_KEYS_DIR}
+        target: /run/fluxrss-jwt
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      edge:
+        aliases: [monfluxrss-api]
+      database: {}
+      automation:
+        aliases: [monfluxrss-api]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/api/rss-sync') !== false ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  frontend:
+    <<: *service
+    image: ${FRONTEND_IMAGE:?Renseigner FRONTEND_IMAGE}
+    networks:
+      edge:
+        aliases: [monfluxrss-web]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?Renseigner EDGE_NETWORK}
+  database:
+    external: true
+    name: ${DATABASE_NETWORK:?Renseigner DATABASE_NETWORK}
+  automation:
+    external: true
+    name: ${AUTOMATION_NETWORK:?Renseigner AUTOMATION_NETWORK}
