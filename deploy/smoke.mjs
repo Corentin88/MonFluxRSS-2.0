@@ -144,11 +144,11 @@ try {
     "--mount", mount(resolve("deploy/Caddyfile"), "/etc/caddy/Caddyfile"), caddyImage]);
   containers.push(proxyName);
   const port = docker(["port", proxyName, "80/tcp"]).stdout.trim().split(":").at(-1);
-  const request = (path, { method = "GET", token, body, origin } = {}) => new Promise((resolveResponse, reject) => {
+  const request = (path, { method = "GET", token, body, origin, accept = "application/json" } = {}) => new Promise((resolveResponse, reject) => {
     const req = httpRequest({ hostname: "127.0.0.1", port, path, method,
       headers: {
         Host: "rss.test",
-        Accept: "application/json",
+        Accept: accept,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),
         ...(origin ? { Origin: origin } : {}),
@@ -211,7 +211,21 @@ try {
   assert.equal(articles.status, 200);
   assert.match(await articles.text(), /Article de qualification/);
   assert.equal(sql("SELECT COUNT(*) FROM article;"), "1");
+  for (const [path, titles] of [
+    ["/api/articles?q=Fixture&feedSource.type=veille+techno", ["Article de qualification"]],
+    ["/api/articles?q=absent", []],
+    ["/api/articles?feedSource.type=cuisine", []],
+    ["/api/feed_sources?type=veille+techno", ["Qualification"]],
+    ["/api/feed_sources?type=cuisine", []],
+  ]) {
+    const response = await request(path, { accept: "application/ld+json" });
+    assert.equal(response.status, 200, path);
+    const data = await response.json();
+    const members = data.member ?? data["hydra:member"];
+    assert.deepEqual(members.map((item) => item.title ?? item.name), titles, path);
+  }
   console.log("Caddy, JWT, CORS, import RSS, verrou concurrent et idempotence validés.");
+  console.log("Collections JSON-LD, recherche d’articles et filtres de catégories validés.");
 
   const dump = docker(["exec", dbName, "sh", "-ec",
     'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction "$MARIADB_DATABASE"']).stdout;
