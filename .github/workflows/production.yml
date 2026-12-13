@@ -1,0 +1,108 @@
+name: Qualification de production
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publier les deux images validées sur GHCR
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: intl, mbstring, pdo_mysql, pdo_sqlite, zip
+          coverage: none
+          tools: composer:v2
+      - name: Détecter les secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 \
+            dir /repo --redact=100 --no-banner
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+            docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 \
+              git /repo --redact=100 --no-banner --log-opts="$BASE_SHA..$HEAD_SHA"
+          fi
+      - name: Installer Symfony et contrôler le verrou
+        working-directory: backend
+        run: |
+          composer validate --strict --no-check-publish
+          composer install --no-interaction --prefer-dist --no-scripts --no-progress
+          composer audit --locked
+      - name: Tester Next.js et contrôler le verrou
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run lint
+          npm audit --omit=dev
+          npm audit
+      - name: Construire et démarrer les images
+        env:
+          SMOKE_PHPUNIT: "1"
+          SMOKE_N8N_IMAGE: n8nio/n8n@sha256:04712e5f2308a6c102ac7ae8eaa733eafae2ef4270fc2333593da615ec4cc573
+        run: |
+          docker build --pull --target production -t monfluxrss-qualification:backend backend
+          docker build --pull --target production -t monfluxrss-qualification:frontend frontend
+          node deploy/smoke.mjs
+      - name: Conserver les images validées pour publication
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
+        run: docker image save monfluxrss-qualification:backend monfluxrss-qualification:frontend | gzip > /tmp/monfluxrss-images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
+        with:
+          name: monfluxrss-images
+          path: /tmp/monfluxrss-images.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
+    needs: qualification
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: monfluxrss-images
+          path: /tmp
+      - name: Publier et enregistrer les digests
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker image load --input /tmp/monfluxrss-images.tar.gz
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f "$DOCKER_CONFIG/config.json"; rmdir "$DOCKER_CONFIG" 2>/dev/null || true' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for service in backend frontend; do
+            image="$repository-$service"
+            docker tag "monfluxrss-qualification:$service" "$image:$GITHUB_SHA"
+            docker push "$image:$GITHUB_SHA"
+            digest="$(docker buildx imagetools inspect "$image:$GITHUB_SHA" --format '{{json .Manifest.Digest}}' | jq -er 'select(test("^sha256:[0-9a-f]{64}$"))')"
+            printf '%s=%s@%s\n' "${service^^}_IMAGE" "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          done
