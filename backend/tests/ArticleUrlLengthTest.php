@@ -26,9 +26,9 @@ final class ArticleUrlLengthTest extends TestCase
     public function testDoctrineMappingSupportsLongRssValues(): void
     {
         // SchemaTool asks for schema configuration: supply it without a SQL connection.
-        $schemaManager = $this->createMock(AbstractSchemaManager::class);
+        $schemaManager = $this->createStub(AbstractSchemaManager::class);
         $schemaManager->method('createSchemaConfig')->willReturn(new SchemaConfig());
-        $connection = $this->createMock(Connection::class);
+        $connection = $this->createStub(Connection::class);
         $connection->method('getEventManager')->willReturn(new \Doctrine\Common\EventManager());
         $connection->method('getDatabasePlatform')->willReturn(new MariaDb1027Platform());
         $connection->method('createSchemaManager')->willReturn($schemaManager);

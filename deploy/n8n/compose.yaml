@@ -1,0 +1,58 @@
+name: n8n-prod
+
+services:
+  n8n:
+    image: ${N8N_IMAGE:?Renseigner une image n8n versionnée}
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678"
+    environment:
+      DB_TYPE: sqlite
+      DB_SQLITE_POOL_SIZE: "2"
+      N8N_HOST: localhost
+      N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n_encryption_key
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_SSRF_PROTECTION_ENABLED: "true"
+      N8N_SSRF_ALLOWED_HOSTNAMES: monfluxrss-api
+      N8N_CONCURRENCY_PRODUCTION_LIMIT: "1"
+      GENERIC_TIMEZONE: Europe/Paris
+      TZ: Europe/Paris
+      EXECUTIONS_TIMEOUT: "900"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "200"
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+    secrets: [n8n_encryption_key]
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [default, automation]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  n8n_encryption_key:
+    file: ${N8N_ENCRYPTION_KEY_PATH:?Renseigner N8N_ENCRYPTION_KEY_PATH}
+
+volumes:
+  n8n_data:
+
+networks:
+  automation:
+    external: true
+    name: ${AUTOMATION_NETWORK:?Renseigner AUTOMATION_NETWORK}

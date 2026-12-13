@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
  * @returns {Promise<Object>} Les données JSON de la réponse
  * @throws {Error} En cas d'erreur HTTP ou de problème de connexion
  */
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 async function fetchWithAuth(url, options = {}) {
   // Récupération du token JWT depuis le localStorage (uniquement côté client)
   const token = typeof window !== 'undefined' ? localStorage.getItem("jwt") : null;
