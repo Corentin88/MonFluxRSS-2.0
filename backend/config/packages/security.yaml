@@ -50,10 +50,18 @@ security:
         - { path: ^/api/feed_sources, methods: [POST, PUT, PATCH, DELETE], roles: ROLE_ADMIN }
 
         # Login reste public
-        - { path: ^/api/login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/login$, roles: PUBLIC_ACCESS }
 
         # Par sécurité, tout le reste des routes API requiert une connexion
         - { path: ^/api, roles: ROLE_ADMIN }
+
+when@prod:
+    security:
+        firewalls:
+            login:
+                login_throttling:
+                    max_attempts: 5
+                    interval: '1 minute'
 
 when@test:
     security:

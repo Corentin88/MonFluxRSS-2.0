@@ -3,9 +3,11 @@
 namespace App\Controller;
 
 use App\Service\ArticleFetcherService;
+use App\Service\RssSyncStateStore;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Contrôleur pour la gestion des articles
@@ -26,12 +28,29 @@ class ArticleController extends AbstractController
      * @return JsonResponse Réponse JSON contenant le nombre d'articles ajoutés
      */
     #[Route('/api/update-articles', name: 'app_update_articles', methods: ['POST'])]
-    public function updateArticles(ArticleFetcherService $articleFetcher): JsonResponse
+    public function updateArticles(ArticleFetcherService $articleFetcher, Connection $connection, RssSyncStateStore $state): JsonResponse
     {
-        // Récupération et stockage des nouveaux articles
-        $count = $articleFetcher->fetchAndStoreArticles();
+        // MariaDB nomme les verrous à l'échelle du serveur, partagé par plusieurs applications.
+        $lockName = hash('sha256', 'monfluxrss:refresh:'.$connection->getDatabase());
+        $acquired = $connection->fetchOne('SELECT GET_LOCK(?, 0)', [$lockName]);
+        if ((string) $acquired === '0') {
+            return $this->json(['message' => 'Une actualisation est déjà en cours.'], 409);
+        }
+        if ((string) $acquired !== '1') {
+            throw new \RuntimeException("Impossible de verrouiller l'actualisation RSS.");
+        }
 
-        // Retourne une réponse JSON avec le nombre d'articles ajoutés
-        return $this->json(['message' => "$count nouveaux articles ajoutés."]);
+        try {
+            $count = $articleFetcher->fetchAndStoreArticles();
+            $result = $state->state(true);
+
+            return $this->json([
+                'message' => "$count nouveaux articles ajoutés.",
+                'status' => $result['status'],
+                'failedSources' => $result['failedSources'],
+            ]);
+        } finally {
+            $connection->executeQuery('SELECT RELEASE_LOCK(?)', [$lockName]);
+        }
     }
 }

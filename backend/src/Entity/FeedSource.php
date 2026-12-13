@@ -51,6 +51,8 @@ class FeedSource
      */
     #[ORM\Column(length: 255)]
     #[Groups(["feedsource:read","feedsource:write","article:read"])]
+    #[Assert\NotBlank(normalizer: 'trim')]
+    #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     /**
@@ -58,6 +60,10 @@ class FeedSource
      */
     #[ORM\Column(length: 255, unique: true)]
     #[Groups(["feedsource:read","feedsource:write","article:read"])]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
+    #[Assert\Url(protocols: ['http', 'https'])]
+    #[Assert\Regex(pattern: '~^https?://[^/?#@]+(?:[/?#]|$)~i', message: "Utilisez une URL HTTP ou HTTPS sans identifiants.")]
     private ?string $url = null;
 
     /**
@@ -67,6 +73,7 @@ class FeedSource
      */
     #[ORM\Column(type: 'string', length: 255)]
     #[Groups(['feedsource:read', 'feedsource:write','article:read'])]
+    #[Assert\NotBlank]
     #[Assert\Choice(choices: ['veille techno', 'jeux video', 'cuisine', 'science et spatial'])]
     private ?string $type = null;
 
