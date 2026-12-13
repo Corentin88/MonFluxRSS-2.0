@@ -8,7 +8,7 @@ import CompactArticleGrid from "./CompactArticleGrid";
 import LastRssSync from "./LastRssSync";
 import { BASE_URL } from "@/services/api";
 import { CATEGORIES, useCategory } from "@/context/CategoryContext";
-import { sourceIdentity, matchesSource, loadCategoryArticles } from "@/lib/source-filter.mjs";
+import { articlesPageUrl, loadCategoryArticles, matchesSource, sourceIdentity } from "@/lib/source-filter.mjs";
 
 export default function ArticleFlux() {
   const { selectedType, setSelectedType, selectedSource, clearSource } = useCategory();
@@ -47,10 +47,7 @@ export default function ArticleFlux() {
           setTotalItems(filtered.length);
           return;
         }
-        const url = new URL(`${BASE_URL}/api/articles`);
-        url.searchParams.set("page", currentPage);
-        if (selectedType) url.searchParams.set("feedSource.type", selectedType);
-        if (search) url.searchParams.set("q", search);
+        const url = articlesPageUrl(BASE_URL, { page: currentPage, type: selectedType, search });
         const response = await fetch(url, { headers: { Accept: "application/ld+json" }, signal: controller.signal });
         if (!response.ok) throw new Error("Impossible de charger les articles. Réessayez dans un instant.");
         const data = await response.json();
