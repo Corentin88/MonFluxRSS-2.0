@@ -19,11 +19,11 @@ jobs:
   qualification:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -70,7 +70,7 @@ jobs:
       - name: Conserver les images validées pour publication
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
         run: docker image save monfluxrss-qualification:backend monfluxrss-qualification:frontend | gzip > /tmp/monfluxrss-images.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
         with:
           name: monfluxrss-images
@@ -85,7 +85,7 @@ jobs:
     permissions:
       packages: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: monfluxrss-images
           path: /tmp
