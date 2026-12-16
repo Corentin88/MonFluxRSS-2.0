@@ -16,7 +16,32 @@ test("loads all 31 category sources once per page and preserves the category", a
   });
   assert.deepEqual(result, sources);
   assert.deepEqual(calls.map(url => url.searchParams.get("page")), ["1", "2"]);
+  assert.ok(calls.every(url => url.origin === "https://api.test" && url.pathname === "/api/feed_sources"));
   assert.ok(calls.every(url => url.searchParams.get("type") === "veille techno"));
+});
+
+test("loads every source from the browser origin when the API base is empty", async () => {
+  const origin = "https://rss.test";
+  const sources = Array.from({ length: 38 }, (_, id) => ({ id: id + 1 }));
+  const requests = [];
+  const pages = {
+    1: { member: sources.slice(0, 15), view: { next: "/api/feed_sources?page=2" } },
+    2: { "hydra:member": sources.slice(15, 30), "hydra:view": { "hydra:next": "?page=3" } },
+    3: { member: sources.slice(30) },
+  };
+
+  const result = await loadFeedSources("", {
+    origin,
+    type: "veille techno",
+    fetcher: async url => {
+      requests.push(url);
+      return { ok: true, json: async () => pages[url.searchParams.get("page")] };
+    },
+  });
+
+  assert.deepEqual(result, sources);
+  assert.deepEqual(requests.map(url => url.href), [1, 2, 3].map(page =>
+    `${origin}/api/feed_sources?page=${page}&type=veille+techno`));
 });
 
 test("shares unfiltered loading with Hydra pagination and optional authentication", async () => {
